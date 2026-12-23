@@ -1,0 +1,318 @@
+(function (root) {
+  'use strict';
+
+  const NS = (root.InkRipple = root.InkRipple || {});
+
+  const WORLD_W = 960;
+  const WORLD_H = 560;
+
+  const THEMES = [
+    { id: 'paper', label: '晴宣' },
+    { id: 'mist', label: '烟雨' },
+    { id: 'moon', label: '月夜' }
+  ];
+
+  const WEATHERS = [
+    { id: 'calm', label: '晴澜' },
+    { id: 'rain', label: '烟雨' },
+    { id: 'wind', label: '清风' },
+    { id: 'snow', label: '飞雪' },
+    { id: 'petals', label: '花雨' },
+    { id: 'mist', label: '岚雾' }
+  ];
+
+  const LEVELS = [
+    {
+      id: 0,
+      shortName: '一·初试轻舟',
+      name: '初试轻舟',
+      zen: false,
+      par: 5,
+      scaleMode: 'gong',
+      defaultTheme: 'paper',
+      defaultWeather: 'calm',
+      hint: '轻点激起小涟，长按蓄力大波；推舟拾尽落花，亦可观游鲤戏水',
+      poem: '一叶扁舟随墨去，清风微动水纹开',
+      sealText: '初渡',
+      start: { x: 118, y: 280, angle: 0 },
+      harbor: { x: 845, y: 280, r: 38 },
+      petals: [
+        { x: 315, y: 230 },
+        { x: 505, y: 330 },
+        { x: 685, y: 245 }
+      ],
+      rocks: [
+        { x: 425, y: 120, r: 36, seed: 11 },
+        { x: 595, y: 450, r: 40, seed: 23 }
+      ],
+      lotuses: [
+        { x: 165, y: 105, r: 30, angle: 0.4, movable: false },
+        { x: 215, y: 138, r: 22, angle: 1.9, movable: true },
+        { x: 760, y: 455, r: 32, angle: 2.6, movable: false },
+        { x: 815, y: 418, r: 21, angle: 0.9, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 460, y: 250, angle: 0.45, size: 14, variant: 1 }
+      ]
+    },
+    {
+      id: 1,
+      shortName: '二·鱼戏曲溪',
+      name: '鱼戏曲溪',
+      zen: false,
+      par: 7,
+      scaleMode: 'zhi',
+      defaultTheme: 'paper',
+      defaultWeather: 'calm',
+      hint: '双鲤穿石戏花，轻涟可引鱼近，重波可惊鱼避，巧借石壁回弹',
+      poem: '曲溪回转石生烟，双鲤衔红落画船',
+      sealText: '鱼戏',
+      start: { x: 115, y: 445, angle: -0.3 },
+      harbor: { x: 850, y: 125, r: 38 },
+      petals: [
+        { x: 255, y: 385 },
+        { x: 445, y: 345 },
+        { x: 495, y: 185 },
+        { x: 695, y: 145 }
+      ],
+      rocks: [
+        { x: 305, y: 210, r: 50, seed: 31 },
+        { x: 360, y: 252, r: 36, seed: 47 },
+        { x: 615, y: 365, r: 52, seed: 53 },
+        { x: 560, y: 315, r: 35, seed: 67 },
+        { x: 155, y: 115, r: 40, seed: 71 },
+        { x: 805, y: 455, r: 44, seed: 83 }
+      ],
+      lotuses: [
+        { x: 195, y: 165, r: 25, angle: 1.2, movable: false },
+        { x: 745, y: 430, r: 28, angle: 3.1, movable: false },
+        { x: 655, y: 458, r: 20, angle: 0.2, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 380, y: 380, angle: -0.6, size: 13.5, variant: 2 },
+        { x: 590, y: 175, angle: 2.5, size: 14.5, variant: 0 }
+      ]
+    },
+    {
+      id: 2,
+      shortName: '三·落花随流',
+      name: '落花随流',
+      zen: false,
+      par: 7,
+      scaleMode: 'gong',
+      defaultTheme: 'paper',
+      defaultWeather: 'wind',
+      hint: '清风拂水、溪流顺送，顺势蓄波可一苇渡溪，留心落花随风微移',
+      poem: '落花有意随流水，轻棹乘风过浅滩',
+      sealText: '随流',
+      start: { x: 110, y: 145, angle: 0.1 },
+      harbor: { x: 845, y: 415, r: 38 },
+      petals: [
+        { x: 265, y: 145 },
+        { x: 465, y: 155 },
+        { x: 625, y: 265 },
+        { x: 495, y: 415 },
+        { x: 695, y: 415 }
+      ],
+      rocks: [
+        { x: 470, y: 285, r: 45, seed: 97 },
+        { x: 255, y: 415, r: 45, seed: 103 },
+        { x: 725, y: 135, r: 42, seed: 113 }
+      ],
+      lotuses: [
+        { x: 135, y: 365, r: 28, angle: 0.7, movable: false },
+        { x: 185, y: 470, r: 24, angle: 2.3, movable: true },
+        { x: 825, y: 120, r: 28, angle: 4.1, movable: false }
+      ],
+      currents: [
+        { x: 155, y: 75, w: 395, h: 155, vx: 36, vy: 7 },
+        { x: 415, y: 335, w: 385, h: 155, vx: 36, vy: -4 }
+      ],
+      vortices: [],
+      koi: [
+        { x: 350, y: 220, angle: 0.2, size: 13, variant: 3 },
+        { x: 610, y: 380, angle: -2.4, size: 14, variant: 1 }
+      ]
+    },
+    {
+      id: 3,
+      shortName: '四·烟雨青萍',
+      name: '烟雨青萍',
+      zen: false,
+      par: 8,
+      scaleMode: 'yu',
+      defaultTheme: 'mist',
+      defaultWeather: 'rain',
+      hint: '微雨打萍，浮荷可被墨波与船身轻轻推开；点荷如珠落玉盘',
+      poem: '烟雨朦胧青萍动，细雨敲荷碎玉声',
+      sealText: '烟雨',
+      start: { x: 110, y: 280, angle: 0 },
+      harbor: { x: 850, y: 280, r: 38 },
+      petals: [
+        { x: 295, y: 185 },
+        { x: 465, y: 285 },
+        { x: 520, y: 405 },
+        { x: 690, y: 225 }
+      ],
+      rocks: [
+        { x: 360, y: 395, r: 44, seed: 191 },
+        { x: 585, y: 155, r: 44, seed: 199 }
+      ],
+      lotuses: [
+        { x: 260, y: 280, r: 28, angle: 0.5, movable: true },
+        { x: 385, y: 225, r: 30, angle: 1.8, movable: true },
+        { x: 485, y: 335, r: 27, angle: 2.9, movable: true },
+        { x: 615, y: 295, r: 30, angle: 4.1, movable: true },
+        { x: 725, y: 345, r: 26, angle: 0.9, movable: true },
+        { x: 165, y: 115, r: 32, angle: 2.2, movable: false },
+        { x: 790, y: 455, r: 30, angle: 3.6, movable: false }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 330, y: 290, angle: -0.5, size: 13.5, variant: 4 },
+        { x: 650, y: 240, angle: 2.2, size: 14, variant: 2 }
+      ]
+    },
+    {
+      id: 4,
+      shortName: '五·漩涡渡口',
+      name: '漩涡渡口',
+      zen: false,
+      par: 8,
+      scaleMode: 'yu',
+      defaultTheme: 'moon',
+      defaultWeather: 'calm',
+      hint: '月夜江心墨涡缓旋，顺切线借力绕拾落花，莫与旋流硬抗',
+      poem: '月照江心回墨浪，一盏孤灯引渡头',
+      sealText: '夜渡',
+      start: { x: 105, y: 280, angle: 0 },
+      harbor: { x: 855, y: 280, r: 38 },
+      petals: [
+        { x: 305, y: 235 },
+        { x: 480, y: 135 },
+        { x: 650, y: 235 },
+        { x: 480, y: 425 },
+        { x: 735, y: 325 }
+      ],
+      rocks: [
+        { x: 310, y: 95, r: 40, seed: 127 },
+        { x: 650, y: 95, r: 40, seed: 137 },
+        { x: 310, y: 465, r: 40, seed: 149 },
+        { x: 650, y: 465, r: 40, seed: 157 }
+      ],
+      lotuses: [
+        { x: 165, y: 110, r: 26, angle: 1.5, movable: false },
+        { x: 170, y: 455, r: 28, angle: 2.8, movable: false },
+        { x: 790, y: 115, r: 25, angle: 0.5, movable: true },
+        { x: 795, y: 450, r: 27, angle: 3.9, movable: true }
+      ],
+      currents: [],
+      vortices: [
+        { x: 480, y: 280, r: 225, swirl: 48, pull: 9 }
+      ],
+      koi: [
+        { x: 390, y: 195, angle: 0.5, size: 14, variant: 3 },
+        { x: 575, y: 365, angle: -2.5, size: 13.5, variant: 2 }
+      ]
+    },
+    {
+      id: 5,
+      shortName: '六·锦鲤跃津',
+      name: '锦鲤跃津',
+      zen: false,
+      par: 10,
+      scaleMode: 'zhi',
+      defaultTheme: 'mist',
+      defaultWeather: 'wind',
+      hint: '流、涡、风与三鲤同聚渡津；善用长按蓄波破浪，步步为营',
+      poem: '长风破浪三鲤跃，万里津头见远灯',
+      sealText: '跃津',
+      start: { x: 105, y: 435, angle: -0.25 },
+      harbor: { x: 855, y: 125, r: 38 },
+      petals: [
+        { x: 255, y: 410 },
+        { x: 350, y: 215 },
+        { x: 515, y: 150 },
+        { x: 620, y: 375 },
+        { x: 745, y: 235 }
+      ],
+      rocks: [
+        { x: 235, y: 150, r: 44, seed: 211 },
+        { x: 485, y: 445, r: 46, seed: 223 },
+        { x: 760, y: 430, r: 42, seed: 229 }
+      ],
+      lotuses: [
+        { x: 315, y: 325, r: 26, angle: 1.1, movable: true },
+        { x: 665, y: 165, r: 27, angle: 2.7, movable: true },
+        { x: 150, y: 105, r: 28, angle: 0.3, movable: false }
+      ],
+      currents: [
+        { x: 140, y: 360, w: 280, h: 135, vx: 38, vy: -12 },
+        { x: 560, y: 80, w: 260, h: 125, vx: 34, vy: 4 }
+      ],
+      vortices: [
+        { x: 490, y: 265, r: 175, swirl: 44, pull: 8 }
+      ],
+      koi: [
+        { x: 295, y: 350, angle: -0.4, size: 13.5, variant: 1 },
+        { x: 525, y: 220, angle: 1.6, size: 14.5, variant: 2 },
+        { x: 685, y: 310, angle: -2.1, size: 13, variant: 3 }
+      ]
+    },
+    {
+      id: 6,
+      shortName: '禅·自由戏水',
+      name: '禅意自由戏水',
+      zen: true,
+      par: 0,
+      scaleMode: 'yu',
+      defaultTheme: 'paper',
+      defaultWeather: 'calm',
+      hint: '无拘无束 · 轻点引鲤相随，长按惊起墨波，随时切换晴宣/烟雨/月夜',
+      poem: '鱼戏新荷动，墨开清韵长',
+      sealText: '禅意',
+      start: null,
+      harbor: null,
+      petals: [],
+      rocks: [
+        { x: 145, y: 130, r: 42, seed: 163 },
+        { x: 825, y: 435, r: 46, seed: 179 }
+      ],
+      lotuses: [
+        { x: 215, y: 165, r: 34, angle: 0.6, movable: false },
+        { x: 175, y: 215, r: 22, angle: 2.1, movable: true },
+        { x: 755, y: 400, r: 36, angle: 3.3, movable: false },
+        { x: 795, y: 340, r: 24, angle: 1.2, movable: true },
+        { x: 760, y: 120, r: 30, angle: 4.5, movable: true },
+        { x: 180, y: 450, r: 32, angle: 5.2, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 300, y: 220, angle: 0.3, size: 15, variant: 0 },
+        { x: 460, y: 170, angle: 1.2, size: 13, variant: 1 },
+        { x: 610, y: 260, angle: 2.7, size: 15.5, variant: 2 },
+        { x: 410, y: 360, angle: -0.9, size: 13.5, variant: 3 },
+        { x: 560, y: 420, angle: -2.2, size: 12.5, variant: 4 },
+        { x: 260, y: 370, angle: 0.8, size: 14, variant: 2 },
+        { x: 680, y: 190, angle: 3.0, size: 12.5, variant: 0 },
+        { x: 490, y: 290, angle: -0.2, size: 14.5, variant: 1 }
+      ]
+    }
+  ];
+
+  NS.WORLD_W = WORLD_W;
+  NS.WORLD_H = WORLD_H;
+  NS.THEMES = THEMES;
+  NS.WEATHERS = WEATHERS;
+  NS.LEVELS = LEVELS;
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { WORLD_W, WORLD_H, THEMES, WEATHERS, LEVELS };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);

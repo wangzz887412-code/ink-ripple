@@ -1,0 +1,1168 @@
+(function () {
+  'use strict';
+
+  var NS = (window.InkRipple = window.InkRipple || {});
+  var WORLD_W = NS.WORLD_W || 960;
+  var WORLD_H = NS.WORLD_H || 560;
+  var LEVELS = NS.LEVELS || [];
+  var THEMES = NS.THEMES || [
+    { id: 'paper', label: '晴宣' },
+    { id: 'mist', label: '烟雨' },
+    { id: 'moon', label: '月夜' }
+  ];
+  var WEATHERS = NS.WEATHERS || [
+    { id: 'calm', label: '晴澜' },
+    { id: 'rain', label: '烟雨' },
+    { id: 'wind', label: '清风' },
+    { id: 'snow', label: '飞雪' },
+    { id: 'petals', label: '花雨' },
+    { id: 'mist', label: '岚雾' }
+  ];
+  var WEATHER_META = {
+    calm: { label: '晴澜无波', icon: '≈', toast: '晴澜复明', compass: false },
+    rain: { label: '烟雨霏霏', icon: '☔', toast: '烟雨渐起', compass: false },
+    wind: { label: '清风', icon: '', toast: '清风徐来', compass: true },
+    snow: { label: '飞雪漫江', icon: '❄', toast: '飞雪漫江', compass: false },
+    petals: { label: '落英', icon: '', toast: '忽起花雨', compass: true },
+    mist: { label: '岚雾缭绕', icon: '〰', toast: '岚雾渐生', compass: false }
+  };
+  var EDITOR_TOOLS = [
+    { id: 'boat', label: '纸舟' },
+    { id: 'harbor', label: '渡口' },
+    { id: 'petal', label: '落花' },
+    { id: 'rock', label: '墨石' },
+    { id: 'lotus', label: '荷叶' },
+    { id: 'koi', label: '锦鲤' },
+    { id: 'vortex', label: '漩涡' },
+    { id: 'erase', label: '橡皮' }
+  ];
+
+  var Physics = NS.Physics;
+  var SoundEngine = NS.SoundEngine;
+  var Renderer = NS.Renderer;
+  var Workshop = NS.Workshop;
+  var PoetCompanion = NS.PoetCompanion;
+
+  var STORAGE_KEY = 'ink_ripple_progress_v1';
+  var CHARGE_DURATION_MS = 650;
+
+  // DOM references
+  var canvas = document.getElementById('game-canvas');
+  var levelBar = document.getElementById('level-bar');
+  var levelNameBadge = document.getElementById('level-name-badge');
+  var brandSeal = document.getElementById('brand-seal');
+  var themeSwitcher = document.getElementById('theme-switcher');
+  var weatherSwitcher = document.getElementById('weather-switcher');
+  var btnAutoWeather = document.getElementById('btn-auto-weather');
+  var btnExport = document.getElementById('btn-export');
+  var btnSeals = document.getElementById('btn-seals');
+  var sealCountEl = document.getElementById('seal-count');
+  var btnPoet = document.getElementById('btn-poet');
+  var btnReset = document.getElementById('btn-reset');
+  var btnMute = document.getElementById('btn-mute');
+  var muteGlyph = document.getElementById('mute-glyph');
+  var muteLabel = document.getElementById('mute-label');
+
+  var btnModeDaily = document.getElementById('btn-mode-daily');
+  var btnModeReroll = document.getElementById('btn-mode-reroll');
+  var btnModeEndless = document.getElementById('btn-mode-endless');
+  var btnModeEditor = document.getElementById('btn-mode-editor');
+
+  var editorBar = document.getElementById('editor-bar');
+  var editorToolsEl = document.getElementById('editor-tools');
+  var editorNameInput = document.getElementById('editor-name');
+  var editorPoemInput = document.getElementById('editor-poem');
+  var btnEditorClear = document.getElementById('btn-editor-clear');
+  var btnEditorPlay = document.getElementById('btn-editor-play');
+
+  var hudRipples = document.getElementById('hud-ripples');
+  var valRipples = document.getElementById('val-ripples');
+  var hudPetals = document.getElementById('hud-petals');
+  var valPetals = document.getElementById('val-petals');
+  var hudScore = document.getElementById('hud-score');
+  var valScore = document.getElementById('val-score');
+  var hudCombo = document.getElementById('hud-combo');
+  var valCombo = document.getElementById('val-combo');
+  var hudTimer = document.getElementById('hud-timer');
+  var valTimer = document.getElementById('val-timer');
+  var envIcon = document.getElementById('env-icon');
+  var windCompass = document.getElementById('wind-compass');
+  var valEnv = document.getElementById('val-env');
+  var toastEl = document.getElementById('toast');
+  var hintBar = document.getElementById('hint-bar');
+  var hintTag = document.getElementById('hint-tag');
+  var hintText = document.getElementById('hint-text');
+
+  var winModal = document.getElementById('win-modal');
+  var winRankSeal = document.getElementById('win-rank-seal');
+  var winLevelName = document.getElementById('win-level-name');
+  var winTitle = document.getElementById('win-title');
+  var winPoem = document.getElementById('win-poem');
+  var winComment = document.getElementById('win-comment');
+  var statLabel1 = document.getElementById('stat-label-1');
+  var statLabel2 = document.getElementById('stat-label-2');
+  var statLabel3 = document.getElementById('stat-label-3');
+  var winRipples = document.getElementById('win-ripples');
+  var winPar = document.getElementById('win-par');
+  var winBest = document.getElementById('win-best');
+  var btnModalExport = document.getElementById('btn-modal-export');
+  var btnModalReplay = document.getElementById('btn-modal-replay');
+  var btnModalNext = document.getElementById('btn-modal-next');
+
+  var sealsModal = document.getElementById('seals-modal');
+  var sealsModalSub = document.getElementById('seals-modal-sub');
+  var sealsGrid = document.getElementById('seals-grid');
+  var btnSealsClose = document.getElementById('btn-seals-close');
+
+  if (!canvas || !Physics || !Renderer || !LEVELS.length) {
+    return;
+  }
+
+  var sound = SoundEngine ? new SoundEngine() : null;
+  var renderer = new Renderer(canvas, WORLD_W, WORLD_H);
+  var poet = PoetCompanion
+    ? new PoetCompanion({
+        onInteract: function (action) {
+          if (sound && typeof sound.ensure === 'function') sound.ensure();
+          if (sound && typeof sound.playPoetInteract === 'function') {
+            sound.playPoetInteract(action);
+          }
+        }
+      })
+    : null;
+
+  var progress = loadProgress();
+  var currentMode = 'story'; // 'story' | 'daily' | 'random' | 'endless' | 'editor' | 'custom'
+  var currentLevelIdx = 0;
+  var currentLevelDef = null;
+  var currentTheme = 'paper';
+  var currentWeather = 'calm';
+  var autoWeatherEnabled = true;
+  var poetVisible = true;
+  var isMuted = false;
+  var state = null;
+  var editorState = null;
+  var editorTool = 'petal';
+  var activePointerId = null;
+  var toastTimer = null;
+  var lastFrameTime = 0;
+  var lastEnvKey = '';
+  var lastWinComment = '';
+
+  function loadProgress() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {
+      // Ignore storage errors under restricted file:// contexts
+    }
+    return {};
+  }
+
+  function saveProgress() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    } catch (_) {
+      // Ignore storage errors
+    }
+  }
+
+  function computeRank(ripples, par) {
+    if (!par || par <= 0) return '清雅';
+    if (ripples <= par) return '绝妙';
+    if (ripples <= par + 3) return '清雅';
+    return '初成';
+  }
+
+  function showToast(message, isSeal) {
+    if (!toastEl || !message) return;
+    toastEl.textContent = message;
+    toastEl.classList.toggle('toast-seal', Boolean(isSeal));
+    toastEl.classList.add('show');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastEl.classList.remove('show');
+    }, isSeal ? 3000 : 2200);
+  }
+
+  function triggerSceneTransition() {
+    if (renderer && typeof renderer.triggerTransition === 'function') {
+      renderer.triggerTransition();
+    }
+  }
+
+  function formatWindDirection(angleRad) {
+    if (typeof angleRad !== 'number' || !isFinite(angleRad)) return '微风';
+    var deg = ((angleRad * 180) / Math.PI + 360) % 360;
+    var dirs = ['东风', '东南风', '南风', '西南风', '西风', '西北风', '北风', '东北风'];
+    var idx = Math.round(deg / 45) % 8;
+    return dirs[idx];
+  }
+
+  function applyTheme(themeId, announce) {
+    var valid = THEMES.some(function (t) { return t.id === themeId; });
+    currentTheme = valid ? themeId : 'paper';
+    document.body.setAttribute('data-theme', currentTheme);
+    if (renderer && typeof renderer.setTheme === 'function') {
+      renderer.setTheme(currentTheme);
+    }
+    if (poet && typeof poet.setTheme === 'function') {
+      poet.setTheme(currentTheme);
+    }
+    updateSegmentedActive(themeSwitcher, currentTheme);
+    if (announce) {
+      var found = THEMES.find(function (t) { return t.id === currentTheme; });
+      if (found) showToast('画境已切换：' + found.label);
+    }
+  }
+
+  function applyWeather(weatherId, announce, fromPhysics) {
+    var valid = WEATHERS.some(function (w) { return w.id === weatherId; });
+    currentWeather = valid ? weatherId : 'calm';
+    if (state && !fromPhysics && typeof Physics.setWeather === 'function') {
+      Physics.setWeather(state, currentWeather);
+    }
+    if (sound && typeof sound.setWeather === 'function') {
+      sound.setWeather(currentWeather);
+    }
+    updateSegmentedActive(weatherSwitcher, currentWeather);
+    lastEnvKey = '';
+    updateEnvBadge();
+    if (announce) {
+      var found = WEATHERS.find(function (w) { return w.id === currentWeather; });
+      if (found) showToast('天象已切换：' + found.label);
+    }
+  }
+
+  function syncAutoWeatherButton() {
+    if (!btnAutoWeather) return;
+    btnAutoWeather.classList.toggle('active', autoWeatherEnabled);
+    btnAutoWeather.setAttribute('aria-pressed', String(autoWeatherEnabled));
+  }
+
+  function toggleAutoWeather() {
+    autoWeatherEnabled = !autoWeatherEnabled;
+    if (state) {
+      state.autoWeather = autoWeatherEnabled;
+    }
+    syncAutoWeatherButton();
+    showToast(autoWeatherEnabled ? '已开启天时流转' : '已定格当前天象');
+  }
+
+  function updateSegmentedActive(container, activeId) {
+    if (!container) return;
+    var buttons = container.querySelectorAll('.seg-btn');
+    for (var i = 0; i < buttons.length; i++) {
+      var btn = buttons[i];
+      var match = btn.dataset.value === activeId;
+      btn.classList.toggle('active', match);
+      btn.setAttribute('aria-pressed', String(match));
+    }
+  }
+
+  function buildSwitchers() {
+    if (themeSwitcher) {
+      themeSwitcher.innerHTML = '';
+      THEMES.forEach(function (t) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'seg-btn';
+        btn.dataset.value = t.id;
+        btn.textContent = t.label;
+        btn.addEventListener('click', function () {
+          if (sound && typeof sound.ensure === 'function') sound.ensure();
+          applyTheme(t.id, true);
+        });
+        themeSwitcher.appendChild(btn);
+      });
+    }
+
+    if (weatherSwitcher) {
+      weatherSwitcher.innerHTML = '';
+      WEATHERS.forEach(function (w) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'seg-btn';
+        btn.dataset.value = w.id;
+        btn.textContent = w.label;
+        btn.addEventListener('click', function () {
+          if (sound && typeof sound.ensure === 'function') sound.ensure();
+          applyWeather(w.id, true, false);
+        });
+        weatherSwitcher.appendChild(btn);
+      });
+    }
+
+    if (btnAutoWeather) {
+      btnAutoWeather.addEventListener('click', function () {
+        if (sound && typeof sound.ensure === 'function') sound.ensure();
+        toggleAutoWeather();
+      });
+      syncAutoWeatherButton();
+    }
+  }
+
+  function buildEditorToolbar() {
+    if (!editorToolsEl) return;
+    editorToolsEl.innerHTML = '';
+    EDITOR_TOOLS.forEach(function (t) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'editor-tool-btn' + (t.id === editorTool ? ' active' : '');
+      btn.dataset.tool = t.id;
+      btn.textContent = t.label;
+      btn.addEventListener('click', function () {
+        editorTool = t.id;
+        var all = editorToolsEl.querySelectorAll('.editor-tool-btn');
+        for (var i = 0; i < all.length; i++) {
+          all[i].classList.toggle('active', all[i].dataset.tool === editorTool);
+        }
+      });
+      editorToolsEl.appendChild(btn);
+    });
+  }
+
+  function updateModeButtons() {
+    if (btnModeDaily) btnModeDaily.classList.toggle('active', currentMode === 'daily' || currentMode === 'random');
+    if (btnModeReroll) btnModeReroll.classList.toggle('is-hidden', currentMode !== 'daily' && currentMode !== 'random');
+    if (btnModeEndless) btnModeEndless.classList.toggle('active', currentMode === 'endless');
+    if (btnModeEditor) btnModeEditor.classList.toggle('active', currentMode === 'editor');
+    if (editorBar) editorBar.classList.toggle('is-hidden', currentMode !== 'editor');
+  }
+
+  function buildLevelBar() {
+    if (!levelBar) return;
+    levelBar.innerHTML = '';
+    LEVELS.forEach(function (lvl, idx) {
+      var isAct = currentMode === 'story' && idx === currentLevelIdx;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'level-btn' + (isAct ? ' active' : '');
+      btn.dataset.index = String(idx);
+      btn.title = lvl.name + '（快捷键 ' + (idx + 1) + '）';
+
+      var rec = progress[lvl.id];
+      if (rec && rec.cleared) {
+        var dot = document.createElement('span');
+        dot.className = 'level-dot';
+        dot.setAttribute('aria-label', '已通关');
+        btn.appendChild(dot);
+      }
+
+      var label = document.createElement('span');
+      label.textContent = lvl.shortName || lvl.name;
+      btn.appendChild(label);
+
+      if (rec && rec.rank && !lvl.zen) {
+        var rankTag = document.createElement('span');
+        rankTag.className = 'level-rank';
+        rankTag.textContent = rec.rank;
+        btn.appendChild(rankTag);
+      }
+
+      btn.addEventListener('click', function () {
+        if (sound && typeof sound.ensure === 'function') sound.ensure();
+        loadLevel(idx, false);
+      });
+
+      levelBar.appendChild(btn);
+    });
+  }
+
+  function updateSealCountUI() {
+    if (!Workshop || !sealCountEl) return;
+    var unlockedMap = Workshop.loadAchievements();
+    var all = Workshop.ACHIEVEMENTS || [];
+    var count = 0;
+    for (var i = 0; i < all.length; i++) {
+      if (unlockedMap[all[i].id]) count++;
+    }
+    sealCountEl.textContent = count + '/' + all.length;
+    if (sealsModalSub) {
+      sealsModalSub.textContent = '已获 ' + count + ' / ' + all.length + ' 方雅印';
+    }
+  }
+
+  function renderSealsModal() {
+    if (!Workshop || !sealsGrid) return;
+    var unlockedMap = Workshop.loadAchievements();
+    var all = Workshop.ACHIEVEMENTS || [];
+    sealsGrid.innerHTML = '';
+    all.forEach(function (ach) {
+      var isUnlocked = Boolean(unlockedMap[ach.id]);
+      var item = document.createElement('div');
+      item.className = 'seal-item' + (isUnlocked ? ' unlocked' : '');
+
+      var stamp = document.createElement('div');
+      stamp.className = 'seal-stamp';
+      stamp.textContent = ach.seal || ach.name.slice(0, 2);
+
+      var info = document.createElement('div');
+      info.className = 'seal-info';
+      var name = document.createElement('div');
+      name.className = 'seal-name';
+      name.textContent = ach.name;
+      var desc = document.createElement('div');
+      desc.className = 'seal-desc';
+      desc.textContent = ach.desc;
+
+      info.appendChild(name);
+      info.appendChild(desc);
+      item.appendChild(stamp);
+      item.appendChild(info);
+      sealsGrid.appendChild(item);
+    });
+    updateSealCountUI();
+  }
+
+  function runAchievementCheck(extraCtx) {
+    if (!Workshop || typeof Workshop.checkAchievements !== 'function') return;
+    var ctx = {
+      state: state,
+      stats: state && state.stats ? state.stats : null,
+      mode: currentMode,
+      weather: (state && state.weather) || currentWeather
+    };
+    if (extraCtx && typeof extraCtx === 'object') {
+      Object.keys(extraCtx).forEach(function (k) {
+        ctx[k] = extraCtx[k];
+      });
+    }
+
+    var newly = Workshop.checkAchievements(ctx) || [];
+    if (newly.length > 0) {
+      updateSealCountUI();
+      if (sound && typeof sound.playAchievement === 'function') {
+        sound.playAchievement();
+      }
+      var first = newly[0];
+      showToast('获印 · ' + first.name + (newly.length > 1 ? ' 等' + newly.length + '方' : ''), true);
+      if (poet && typeof poet.react === 'function') {
+        poet.react('achievement', first);
+      }
+      if (sealsModal && sealsModal.classList.contains('open')) {
+        renderSealsModal();
+      }
+    }
+  }
+
+  function updateHud() {
+    if (!state) return;
+    var def = state.def || {};
+    var ripples = state.rippleCount || 0;
+    var totalPetals = state.petals ? state.petals.length : 0;
+    var collected = state.collectedCount || 0;
+
+    if (currentMode === 'endless' && state.endlessData) {
+      var ed = state.endlessData;
+      if (hudRipples) hudRipples.classList.add('is-hidden');
+      if (hudPetals) hudPetals.classList.add('is-hidden');
+      if (hudScore) hudScore.classList.remove('is-hidden');
+      if (hudCombo) hudCombo.classList.remove('is-hidden');
+      if (hudTimer) hudTimer.classList.remove('is-hidden');
+      if (valScore) valScore.textContent = String(Math.floor(ed.score || 0));
+      if (valCombo) valCombo.textContent = '×' + (ed.combo || 0);
+      if (valTimer) valTimer.textContent = Math.max(0, Math.ceil(ed.timeLeft || 0)) + 's';
+    } else {
+      if (hudScore) hudScore.classList.add('is-hidden');
+      if (hudCombo) hudCombo.classList.add('is-hidden');
+      if (hudTimer) hudTimer.classList.add('is-hidden');
+      if (hudRipples) hudRipples.classList.remove('is-hidden');
+
+      if (def.zen) {
+        if (valRipples) valRipples.textContent = String(ripples);
+        if (hudPetals) hudPetals.classList.add('is-hidden');
+      } else {
+        if (valRipples) valRipples.textContent = ripples + ' / ' + (def.par || '-');
+        if (hudPetals) hudPetals.classList.remove('is-hidden');
+        if (valPetals) valPetals.textContent = collected + ' / ' + totalPetals;
+      }
+    }
+
+    if (hintBar) {
+      var shouldFade = currentMode !== 'editor' && ripples >= 2;
+      hintBar.classList.toggle('faded', shouldFade);
+    }
+  }
+
+  function updateEnvBadge() {
+    if (!valEnv || !envIcon || !windCompass) return;
+    var w = (state && state.weather) || currentWeather;
+    var meta = WEATHER_META[w] || WEATHER_META.calm;
+
+    if (meta.compass) {
+      var angle = state && state.wind ? state.wind.angle : 0;
+      var deg = ((angle * 180) / Math.PI) + 90;
+      var dirText = formatWindDirection(angle);
+      var key = w + ':' + Math.round(deg / 5) + ':' + dirText;
+      if (key === lastEnvKey) return;
+      lastEnvKey = key;
+
+      envIcon.style.display = 'none';
+      windCompass.classList.add('visible');
+      windCompass.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+      valEnv.textContent = meta.label + ' · ' + dirText;
+    } else {
+      if (w === lastEnvKey) return;
+      lastEnvKey = w;
+
+      envIcon.textContent = meta.icon;
+      envIcon.style.display = 'inline';
+      windCompass.classList.remove('visible');
+      valEnv.textContent = meta.label;
+    }
+  }
+
+  function closeWinModal() {
+    if (!winModal) return;
+    winModal.classList.remove('open');
+    winModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openWinModal() {
+    if (!winModal || !state) return;
+    var def = state.def;
+    var ripples = state.rippleCount || 0;
+    var par = def.par || 0;
+    var rank = computeRank(ripples, par);
+
+    var prev = progress[def.id];
+    var best = prev && typeof prev.best === 'number' ? Math.min(prev.best, ripples) : ripples;
+    progress[def.id] = {
+      cleared: true,
+      best: best,
+      rank: computeRank(best, par)
+    };
+    saveProgress();
+    buildLevelBar();
+
+    var comment = Workshop && typeof Workshop.generateComment === 'function'
+      ? Workshop.generateComment(state, rank)
+      : '轻点破微澜，一苇渡清江';
+    lastWinComment = comment;
+
+    if (winRankSeal) winRankSeal.textContent = rank;
+    if (winLevelName) winLevelName.textContent = def.name || '';
+    if (winTitle) winTitle.textContent = '轻舟已泊岸';
+    if (winPoem) winPoem.textContent = def.poem || '一叶轻舟入画来，清波碎影落花开。';
+    if (winComment) winComment.textContent = comment;
+
+    if (statLabel1) statLabel1.textContent = '本局涟漪';
+    if (statLabel2) statLabel2.textContent = '雅致基准';
+    if (statLabel3) statLabel3.textContent = '历史最佳';
+    if (winRipples) winRipples.textContent = String(ripples);
+    if (winPar) winPar.textContent = par ? String(par) : '-';
+    if (winBest) winBest.textContent = String(best);
+
+    if (btnModalNext) {
+      if (currentMode === 'story') {
+        btnModalNext.textContent = currentLevelIdx < LEVELS.length - 1 ? '下一关 →' : '进入禅境 →';
+      } else if (currentMode === 'daily' || currentMode === 'random') {
+        btnModalNext.textContent = '换一卷 →';
+      } else {
+        btnModalNext.textContent = '返回主关 →';
+      }
+    }
+
+    runAchievementCheck({
+      won: true,
+      rank: rank,
+      daily: currentMode === 'daily'
+    });
+
+    if (poet && typeof poet.react === 'function') {
+      poet.react('win', { rank: rank, level: def.name });
+    }
+
+    winModal.classList.add('open');
+    winModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function openEndlessModal(endlessData) {
+    if (!winModal || !state || !endlessData) return;
+    var score = Math.floor(endlessData.score || 0);
+    var prev = progress.endless;
+    var best = prev && typeof prev.bestScore === 'number' ? Math.max(prev.bestScore, score) : score;
+    progress.endless = { bestScore: best };
+    saveProgress();
+
+    var rank = score >= 1500 ? '绝妙' : score >= 700 ? '清雅' : '初成';
+    var comment = Workshop && typeof Workshop.generateComment === 'function'
+      ? Workshop.generateComment(state, rank)
+      : '落英满袖归，清韵留人间';
+    lastWinComment = comment;
+
+    if (winRankSeal) winRankSeal.textContent = rank;
+    if (winLevelName) winLevelName.textContent = '无尽寻花 · 暮色收桨';
+    if (winTitle) winTitle.textContent = '满载落英归';
+    if (winPoem) winPoem.textContent = '落花人独立，微雨燕双飞。';
+    if (winComment) winComment.textContent = comment;
+
+    if (statLabel1) statLabel1.textContent = '本局雅分';
+    if (statLabel2) statLabel2.textContent = '最高连击';
+    if (statLabel3) statLabel3.textContent = '历史最高';
+    if (winRipples) winRipples.textContent = String(score);
+    if (winPar) winPar.textContent = '×' + (endlessData.maxCombo || 0);
+    if (winBest) winBest.textContent = String(best);
+
+    if (btnModalNext) btnModalNext.textContent = '再来一局 →';
+
+    runAchievementCheck({
+      endlessEnded: true,
+      endlessData: endlessData
+    });
+
+    if (poet && typeof poet.react === 'function') {
+      poet.react('win', { endless: true, score: score });
+    }
+
+    winModal.classList.add('open');
+    winModal.setAttribute('aria-hidden', 'false');
+  }
+
+  function startStateFromDef(def, mode, keepTheme) {
+    currentMode = mode;
+    currentLevelDef = def;
+
+    closeWinModal();
+    activePointerId = null;
+
+    var targetTheme = keepTheme ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
+
+    // No weather override: Physics picks a random weather from the 6 dynamic weathers
+    state = mode === 'endless' && typeof Physics.createEndlessState === 'function'
+      ? Physics.createEndlessState()
+      : Physics.createLevelState(def);
+    state.autoWeather = autoWeatherEnabled;
+    state.charge = null;
+    currentWeather = state.weather || 'calm';
+
+    if (levelNameBadge) levelNameBadge.textContent = def.name || '';
+    if (brandSeal) brandSeal.textContent = '茂池';
+    if (hintTag) hintTag.textContent = mode === 'editor' ? '妙手绘卷' : mode === 'endless' ? '无尽寻花' : '点水成澜';
+    if (hintText) {
+      if (mode === 'editor') {
+        hintText.textContent = '选择上方工具并在画布中点击布置要素；完成后点击“下水试玩”。';
+      } else if (mode === 'endless') {
+        hintText.textContent = '60秒内尽可能多拾取落花与金色莲华，连击越高得分越丰！';
+      } else {
+        hintText.textContent = def.hint || '轻点水面荡起清波，长按蓄力推涌大浪；轻波引锦鲤，重浪惊鱼群。';
+      }
+    }
+    if (hintBar) hintBar.classList.remove('faded');
+
+    if (sound && typeof sound.setScale === 'function' && def.scaleMode) {
+      sound.setScale(def.scaleMode);
+    }
+
+    applyTheme(targetTheme, false);
+    applyWeather(currentWeather, false, true);
+    syncAutoWeatherButton();
+    updateModeButtons();
+    buildLevelBar();
+    updateHud();
+    triggerSceneTransition();
+  }
+
+  function loadLevel(index, keepTheme) {
+    if (index < 0 || index >= LEVELS.length) return;
+    currentLevelIdx = index;
+    startStateFromDef(LEVELS[currentLevelIdx], 'story', keepTheme);
+  }
+
+  function startDailyLevel(keepTheme) {
+    if (typeof Physics.generateDailyLevel !== 'function') return;
+    var def = Physics.generateDailyLevel();
+    startStateFromDef(def, 'daily', keepTheme);
+    showToast('已展卷：' + def.name);
+  }
+
+  function startRandomLevel(keepTheme) {
+    if (typeof Physics.generateRandomLevel !== 'function') return;
+    var seed = Date.now() ^ Math.floor(Math.random() * 1e9);
+    var def = Physics.generateRandomLevel(seed);
+    startStateFromDef(def, 'random', keepTheme);
+    showToast('随缘一卷，祝君清渡');
+  }
+
+  function startEndlessMode(keepTheme) {
+    var def = typeof Physics.createEndlessLevelDef === 'function'
+      ? Physics.createEndlessLevelDef()
+      : LEVELS[0];
+    startStateFromDef(def, 'endless', keepTheme);
+    showToast('无尽寻花开始！60秒采撷落英');
+  }
+
+  function ensurePreviewKoiSpine(previewState, sourceKoi) {
+    if (!previewState) return;
+    previewState.editorMode = true;
+    var list = Array.isArray(previewState.koi) && previewState.koi.length
+      ? previewState.koi
+      : (Array.isArray(sourceKoi) ? sourceKoi : []);
+    for (var i = 0; i < list.length; i++) {
+      var k = list[i];
+      if (!k) continue;
+      var sz = Math.max(13, k.size || 14);
+      var ang = typeof k.angle === 'number' ? k.angle : 0;
+      k.size = sz;
+      k.angle = ang;
+      if (k.variant === undefined) k.variant = i % 5;
+      if (!Array.isArray(k.segs) || k.segs.length < 9) {
+        var segs = [];
+        var step = sz * 0.44;
+        for (var j = 0; j < 9; j++) {
+          var curve = Math.sin(j * 0.68 + i * 1.1) * (sz * 0.14);
+          segs.push({
+            x: k.x - Math.cos(ang) * j * step - Math.sin(ang) * curve,
+            y: k.y - Math.sin(ang) * j * step + Math.cos(ang) * curve
+          });
+        }
+        k.segs = segs;
+      }
+    }
+    previewState.koi = list;
+  }
+
+  function enterEditorMode() {
+    if (!Workshop || typeof Workshop.createEditorState !== 'function') return;
+    if (!editorState) {
+      editorState = Workshop.createEditorState();
+    }
+    if (editorNameInput) editorNameInput.value = editorState.name || '';
+    if (editorPoemInput) editorPoemInput.value = editorState.poem || '';
+    var previewDef = Workshop.buildPlayableLevel(editorState);
+    startStateFromDef(previewDef, 'editor', true);
+    if (state) {
+      state.autoWeather = false;
+      ensurePreviewKoiSpine(state, editorState.koi);
+    }
+  }
+
+  function refreshEditorPreview() {
+    if (!Workshop || !editorState) return;
+    if (editorNameInput) editorState.name = editorNameInput.value.trim() || '自绘孤舟';
+    if (editorPoemInput) editorState.poem = editorPoemInput.value.trim();
+    var previewDef = Workshop.buildPlayableLevel(editorState);
+    currentLevelDef = previewDef;
+    state = Physics.createLevelState(previewDef, currentWeather);
+    state.autoWeather = false;
+    ensurePreviewKoiSpine(state, editorState.koi);
+    if (levelNameBadge) levelNameBadge.textContent = previewDef.name;
+    updateHud();
+  }
+
+  function exportPainting() {
+    if (!state || !renderer || typeof renderer.exportPaintingPNG !== 'function') {
+      showToast('当前暂无法存画');
+      return;
+    }
+    var comment = lastWinComment ||
+      (Workshop && typeof Workshop.generateComment === 'function'
+        ? Workshop.generateComment(state, computeRank(state.rippleCount || 0, state.def.par || 0))
+        : '一叶轻舟入画来，清波碎影落花开');
+    try {
+      var dataUrl = renderer.exportPaintingPNG(state, {
+        comment: comment,
+        showTrail: true
+      });
+      if (!dataUrl) {
+        showToast('拓印失败，请重试');
+        return;
+      }
+      var link = document.createElement('a');
+      link.download = '墨韵渡舟-茂池.png';
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('已拓印保存：墨韵渡舟-茂池.png');
+      runAchievementCheck({ exported: true });
+      if (poet && typeof poet.react === 'function') {
+        poet.react('export', {});
+      }
+    } catch (_) {
+      showToast('浏览器限制了本地画作导出');
+    }
+  }
+
+  function togglePoet() {
+    poetVisible = !poetVisible;
+    if (poet && typeof poet.setVisible === 'function') {
+      poet.setVisible(poetVisible);
+    } else if (poet && typeof poet.toggle === 'function') {
+      poet.toggle();
+    }
+    if (btnPoet) {
+      btnPoet.classList.toggle('active-soft', poetVisible);
+      btnPoet.setAttribute('aria-pressed', String(poetVisible));
+    }
+    showToast(poetVisible ? '诗仙小生已入席' : '小生暂退幕后');
+  }
+
+  function toggleMute() {
+    isMuted = !isMuted;
+    if (sound && typeof sound.ensure === 'function') sound.ensure();
+    if (sound && typeof sound.setMuted === 'function') sound.setMuted(isMuted);
+    if (btnMute) {
+      btnMute.classList.toggle('is-muted', isMuted);
+      btnMute.setAttribute('aria-pressed', String(isMuted));
+    }
+    if (muteGlyph) muteGlyph.textContent = isMuted ? '✕' : '♪';
+    if (muteLabel) muteLabel.textContent = isMuted ? '已静音' : '音效';
+    showToast(isMuted ? '音效已静音' : '音效已开启');
+  }
+
+  function getWorldCoords(ev) {
+    var rect = canvas.getBoundingClientRect();
+    var scaleX = WORLD_W / (rect.width || WORLD_W);
+    var scaleY = WORLD_H / (rect.height || WORLD_H);
+    var x = (ev.clientX - rect.left) * scaleX;
+    var y = (ev.clientY - rect.top) * scaleY;
+    return {
+      x: Math.max(0, Math.min(WORLD_W, x)),
+      y: Math.max(0, Math.min(WORLD_H, y))
+    };
+  }
+
+  function startCharge(ev) {
+    if (!state || state.won) return;
+    if (ev.button !== undefined && ev.button !== 0) return;
+
+    if (sound && typeof sound.ensure === 'function') {
+      sound.ensure();
+      if (typeof sound.setWeather === 'function') {
+        sound.setWeather(state.weather || currentWeather);
+      }
+    }
+
+    var pt = getWorldCoords(ev);
+
+    // Editor mode: click places/erases object instead of spawning ripples
+    if (currentMode === 'editor' && Workshop && typeof Workshop.applyEditorTool === 'function') {
+      if (!editorState) editorState = Workshop.createEditorState();
+      Workshop.applyEditorTool(editorState, editorTool, pt.x, pt.y);
+      refreshEditorPreview();
+      return;
+    }
+
+    if (currentMode === 'endless' && state.endlessData && state.endlessData.ended) return;
+
+    activePointerId = ev.pointerId;
+    state.charge = {
+      x: pt.x,
+      y: pt.y,
+      startTime: performance.now(),
+      power: 0
+    };
+
+    if (typeof canvas.setPointerCapture === 'function') {
+      try {
+        canvas.setPointerCapture(ev.pointerId);
+      } catch (_) {
+        // Ignore capture failure
+      }
+    }
+  }
+
+  function moveCharge(ev) {
+    if (!state || !state.charge || ev.pointerId !== activePointerId) return;
+    var pt = getWorldCoords(ev);
+    state.charge.x = pt.x;
+    state.charge.y = pt.y;
+  }
+
+  function releaseCharge(ev) {
+    if (!state || !state.charge) return;
+    if (activePointerId !== null && ev.pointerId !== undefined && ev.pointerId !== activePointerId) {
+      return;
+    }
+
+    var now = performance.now();
+    var elapsed = Math.max(0, now - state.charge.startTime);
+    var power = Math.min(1, elapsed / CHARGE_DURATION_MS);
+    var x = state.charge.x;
+    var y = state.charge.y;
+
+    state.charge = null;
+    activePointerId = null;
+
+    var res = Physics.spawnRipple(state, x, y, {
+      player: true,
+      charge: power
+    });
+
+    if (sound && typeof sound.playRipple === 'function') {
+      var surface = (res && res.surface) || 'water';
+      sound.playRipple(x / WORLD_W, y / WORLD_H, power, surface, Boolean(state.zen));
+    }
+
+    runAchievementCheck();
+    updateHud();
+  }
+
+  canvas.addEventListener('pointerdown', startCharge);
+  canvas.addEventListener('pointermove', moveCharge);
+  canvas.addEventListener('pointerup', releaseCharge);
+  canvas.addEventListener('pointercancel', releaseCharge);
+  canvas.addEventListener('pointerleave', function (ev) {
+    if (state && state.charge && ev.pointerId === activePointerId) {
+      releaseCharge(ev);
+    }
+  });
+  canvas.addEventListener('contextmenu', function (ev) {
+    ev.preventDefault();
+  });
+
+  // Topbar buttons
+  if (btnExport) btnExport.addEventListener('click', exportPainting);
+  if (btnPoet) btnPoet.addEventListener('click', togglePoet);
+  if (btnMute) btnMute.addEventListener('click', toggleMute);
+
+  if (btnSeals) {
+    btnSeals.addEventListener('click', function () {
+      renderSealsModal();
+      if (sealsModal) {
+        sealsModal.classList.add('open');
+        sealsModal.setAttribute('aria-hidden', 'false');
+      }
+    });
+  }
+  if (btnSealsClose) {
+    btnSealsClose.addEventListener('click', function () {
+      if (sealsModal) {
+        sealsModal.classList.remove('open');
+        sealsModal.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+  if (sealsModal) {
+    sealsModal.addEventListener('click', function (ev) {
+      if (ev.target === sealsModal) {
+        sealsModal.classList.remove('open');
+        sealsModal.setAttribute('aria-hidden', 'true');
+      }
+    });
+  }
+
+  if (btnReset) {
+    btnReset.addEventListener('click', function () {
+      if (sound && typeof sound.ensure === 'function') sound.ensure();
+      if (currentMode === 'endless') startEndlessMode(true);
+      else if (currentMode === 'daily') startDailyLevel(true);
+      else if (currentMode === 'random') startRandomLevel(true);
+      else if (currentMode === 'custom' && currentLevelDef) startStateFromDef(currentLevelDef, 'custom', true);
+      else if (currentMode === 'editor') enterEditorMode();
+      else loadLevel(currentLevelIdx, true);
+    });
+  }
+
+  // Mode buttons
+  if (btnModeDaily) btnModeDaily.addEventListener('click', function () { startDailyLevel(true); });
+  if (btnModeReroll) btnModeReroll.addEventListener('click', function () { startRandomLevel(true); });
+  if (btnModeEndless) btnModeEndless.addEventListener('click', function () { startEndlessMode(true); });
+  if (btnModeEditor) {
+    btnModeEditor.addEventListener('click', function () {
+      if (currentMode === 'editor') {
+        loadLevel(currentLevelIdx, true);
+      } else {
+        enterEditorMode();
+      }
+    });
+  }
+
+  // Editor buttons
+  if (editorNameInput) {
+    editorNameInput.addEventListener('input', function () {
+      if (editorState) editorState.name = editorNameInput.value.trim() || '自绘孤舟';
+      if (levelNameBadge && currentMode === 'editor') levelNameBadge.textContent = editorState.name;
+    });
+  }
+  if (editorPoemInput) {
+    editorPoemInput.addEventListener('input', function () {
+      if (editorState) editorState.poem = editorPoemInput.value.trim();
+    });
+  }
+  if (btnEditorClear) {
+    btnEditorClear.addEventListener('click', function () {
+      if (!Workshop) return;
+      editorState = Workshop.createEditorState();
+      if (editorNameInput) editorNameInput.value = '';
+      if (editorPoemInput) editorPoemInput.value = '';
+      refreshEditorPreview();
+      showToast('已重置为空白画卷');
+    });
+  }
+  if (btnEditorPlay) {
+    btnEditorPlay.addEventListener('click', function () {
+      if (!Workshop || !editorState) return;
+      if (editorNameInput) editorState.name = editorNameInput.value.trim() || '自绘孤舟';
+      if (editorPoemInput) editorState.poem = editorPoemInput.value.trim();
+      var playable = Workshop.buildPlayableLevel(editorState);
+      startStateFromDef(playable, 'custom', true);
+      runAchievementCheck({ customPlayed: true });
+      showToast('下水试玩：' + playable.name);
+    });
+  }
+
+  // Modal controls
+  if (btnModalExport) btnModalExport.addEventListener('click', exportPainting);
+  if (btnModalReplay) {
+    btnModalReplay.addEventListener('click', function () {
+      if (sound && typeof sound.ensure === 'function') sound.ensure();
+      if (currentMode === 'endless') startEndlessMode(true);
+      else if (currentMode === 'daily') startDailyLevel(true);
+      else if (currentMode === 'random') startRandomLevel(true);
+      else if (currentMode === 'custom' && currentLevelDef) startStateFromDef(currentLevelDef, 'custom', true);
+      else loadLevel(currentLevelIdx, true);
+    });
+  }
+  if (btnModalNext) {
+    btnModalNext.addEventListener('click', function () {
+      if (sound && typeof sound.ensure === 'function') sound.ensure();
+      if (currentMode === 'endless') {
+        startEndlessMode(true);
+      } else if (currentMode === 'daily' || currentMode === 'random') {
+        startRandomLevel(true);
+      } else if (currentMode === 'custom') {
+        loadLevel(0, false);
+      } else {
+        var nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+        loadLevel(nextIdx, false);
+      }
+    });
+  }
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', function (ev) {
+    if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    var key = ev.key;
+    if (key === 'r' || key === 'R') {
+      ev.preventDefault();
+      if (currentMode === 'endless') startEndlessMode(true);
+      else if (currentMode === 'daily') startDailyLevel(true);
+      else if (currentMode === 'random') startRandomLevel(true);
+      else if (currentMode === 'custom' && currentLevelDef) startStateFromDef(currentLevelDef, 'custom', true);
+      else loadLevel(currentLevelIdx, true);
+    } else if (key === 'm' || key === 'M') {
+      ev.preventDefault();
+      toggleMute();
+    } else if (key >= '1' && key <= '9') {
+      var idx = parseInt(key, 10) - 1;
+      if (idx >= 0 && idx < LEVELS.length) {
+        ev.preventDefault();
+        loadLevel(idx, false);
+      }
+    }
+  });
+
+  // Physics callbacks
+  var stepCallbacks = {
+    onPetal: function (collectedCount) {
+      if (sound && typeof sound.playPetal === 'function') {
+        sound.playPetal(Math.max(0, (collectedCount || 1) - 1));
+      }
+      runAchievementCheck();
+      updateHud();
+    },
+    onGoldenPetal: function () {
+      if (sound && typeof sound.playGoldenPetal === 'function') {
+        sound.playGoldenPetal();
+      } else if (sound && typeof sound.playPetal === 'function') {
+        sound.playPetal(4);
+      }
+      showToast('拾得金色莲华！+300分 · +6秒');
+      if (poet && typeof poet.react === 'function') {
+        poet.react('golden', {});
+      }
+      runAchievementCheck();
+      updateHud();
+    },
+    onEndlessEnd: function (endlessData) {
+      if (sound && typeof sound.playWin === 'function') {
+        sound.playWin();
+      }
+      updateHud();
+      openEndlessModal(endlessData);
+    },
+    onRockHit: function (strength) {
+      if (sound && typeof sound.playRockHit === 'function') {
+        sound.playRockHit(strength);
+      }
+    },
+    onKoiBoatHit: function (strength) {
+      if (sound && typeof sound.playKoiBoatHit === 'function') {
+        sound.playKoiBoatHit(strength);
+      }
+      if (poet && typeof poet.react === 'function') {
+        poet.react('koiHit', { strength: strength });
+      }
+    },
+    onKoiPetalBump: function () {
+      if (sound && typeof sound.playKoiPetalBump === 'function') {
+        sound.playKoiPetalBump();
+      }
+    },
+    onHarborLocked: function () {
+      showToast('尚有落花未拾，请先收齐水面落花再泊岸');
+    },
+    onWin: function () {
+      if (sound && typeof sound.playWin === 'function') {
+        sound.playWin();
+      }
+      updateHud();
+      openWinModal();
+    },
+    onRainRipple: function () {
+      if (sound && typeof sound.playRainDrop === 'function') {
+        sound.playRainDrop();
+      }
+    },
+    onWeatherChange: function (nextW) {
+      applyWeather(nextW, false, true);
+      var meta = WEATHER_META[nextW];
+      showToast('天时流转 · ' + (meta ? meta.toast : nextW));
+      if (poet && typeof poet.react === 'function') {
+        poet.react('weather', { weather: nextW });
+      }
+    }
+  };
+
+  function tick(nowMs) {
+    if (!lastFrameTime) lastFrameTime = nowMs;
+    var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameTime) / 1000));
+    lastFrameTime = nowMs;
+
+    if (state) {
+      if (state.charge) {
+        state.charge.power = Math.min(1, Math.max(0, (nowMs - state.charge.startTime) / CHARGE_DURATION_MS));
+      }
+
+      if (currentMode !== 'editor') {
+        Physics.step(state, dt, stepCallbacks);
+      }
+
+      if (state.weather === 'wind' || state.weather === 'petals') {
+        updateEnvBadge();
+      }
+      if (currentMode === 'endless' && state.endlessData) {
+        updateHud();
+      }
+
+      renderer.render(state, nowMs / 1000);
+    }
+
+    window.requestAnimationFrame(tick);
+  }
+
+  // Initialize
+  buildSwitchers();
+  buildEditorToolbar();
+  updateSealCountUI();
+  loadLevel(0, false);
+
+  window.requestAnimationFrame(tick);
+})();

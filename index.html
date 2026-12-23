@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>墨韵渡舟 · Ink &amp; Ripple</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-theme="paper">
+  <div class="page-shell">
+    <header class="top-bar" aria-label="游戏控制栏">
+      <div class="brand-group">
+        <div class="title-lockup">
+          <h1 class="game-title">墨韵渡舟</h1>
+          <span class="cinnabar-seal" id="brand-seal" aria-hidden="true">茂池</span>
+        </div>
+        <span class="level-subtitle" id="level-name-badge">一·初试轻舟</span>
+      </div>
+
+      <div class="controls-cluster">
+        <div class="control-group" aria-label="画卷主题切换">
+          <span class="control-label">画境</span>
+          <div class="segmented" id="theme-switcher" role="group" aria-label="主题"></div>
+        </div>
+
+        <div class="control-group weather-control-group" aria-label="天象气候切换">
+          <span class="control-label">天象</span>
+          <div class="segmented segmented-weather" id="weather-switcher" role="group" aria-label="天气"></div>
+          <button type="button" class="toggle-chip active" id="btn-auto-weather" title="自动随机流转天象" aria-pressed="true">
+            <span class="chip-dot" aria-hidden="true"></span>
+            <span>天时流转</span>
+          </button>
+        </div>
+
+        <div class="action-group">
+          <button type="button" class="icon-btn" id="btn-export" title="拓印导出水墨画作 (PNG)">
+            <span class="btn-glyph" aria-hidden="true">画</span>
+            <span>存画</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-seals" title="查看朱砂印章簿">
+            <span class="btn-glyph seal-glyph" aria-hidden="true">印</span>
+            <span>印章簿</span>
+            <span class="seal-count" id="seal-count">0/8</span>
+          </button>
+          <button type="button" class="icon-btn active-soft" id="btn-poet" title="显隐诗仙小生" aria-pressed="true">
+            <span class="btn-glyph" aria-hidden="true">诗</span>
+            <span>小生</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-reset" title="重开本关 (快捷键 R)">
+            <span class="btn-glyph" aria-hidden="true">↺</span>
+            <span>重开</span>
+            <kbd>R</kbd>
+          </button>
+          <button type="button" class="icon-btn" id="btn-mute" title="开关音效 (快捷键 M)" aria-pressed="false">
+            <span class="btn-glyph" id="mute-glyph" aria-hidden="true">♪</span>
+            <span id="mute-label">音效</span>
+            <kbd>M</kbd>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="level-bar-wrap" aria-label="关卡与模式选择">
+      <div class="level-bar" id="level-bar"></div>
+      <div class="mode-bar" id="mode-bar">
+        <button type="button" class="mode-btn" id="btn-mode-daily" title="每日固定种子谜题">每日一卷</button>
+        <button type="button" class="mode-btn is-hidden" id="btn-mode-reroll" title="随机生成新画卷">换一卷</button>
+        <button type="button" class="mode-btn" id="btn-mode-endless" title="60秒连击寻花模式">无尽寻花</button>
+        <button type="button" class="mode-btn" id="btn-mode-editor" title="自绘关卡并本地试玩">妙手画卷</button>
+      </div>
+    </nav>
+
+    <main class="stage-section">
+      <!-- Floating Workshop Editor Toolbar -->
+      <section class="editor-bar is-hidden" id="editor-bar" aria-label="妙手画卷编辑器">
+        <div class="editor-tools" id="editor-tools" role="group" aria-label="画卷工具"></div>
+        <div class="editor-meta">
+          <input type="text" class="editor-input" id="editor-name" maxlength="16" placeholder="画卷标题（如：烟波孤舟）" aria-label="画卷标题" />
+          <input type="text" class="editor-input editor-input-poem" id="editor-poem" maxlength="32" placeholder="题诗一句（可选）" aria-label="题诗" />
+        </div>
+        <div class="editor-actions">
+          <button type="button" class="editor-btn" id="btn-editor-clear" title="重置为空白画卷">清空</button>
+          <button type="button" class="editor-btn editor-btn-primary" id="btn-editor-play" title="立即试玩自制画卷">下水试玩</button>
+        </div>
+      </section>
+
+      <div class="scroll-frame" id="scroll-frame">
+        <canvas id="game-canvas" width="960" height="560" aria-label="墨韵渡舟互动水墨画布"></canvas>
+
+        <!-- Top HUD pills -->
+        <div class="hud-top" aria-live="polite">
+          <div class="hud-left">
+            <div class="hud-pill" id="hud-ripples">
+              <span class="pill-key">涟漪</span>
+              <strong class="pill-val" id="val-ripples">0 / 5</strong>
+            </div>
+            <div class="hud-pill" id="hud-petals">
+              <span class="pill-key">落花</span>
+              <strong class="pill-val" id="val-petals">0 / 3</strong>
+            </div>
+            <div class="hud-pill is-hidden" id="hud-score">
+              <span class="pill-key">雅分</span>
+              <strong class="pill-val" id="val-score">0</strong>
+            </div>
+            <div class="hud-pill is-hidden" id="hud-combo">
+              <span class="pill-key">连击</span>
+              <strong class="pill-val" id="val-combo">×0</strong>
+            </div>
+            <div class="hud-pill is-hidden" id="hud-timer">
+              <span class="pill-key">余时</span>
+              <strong class="pill-val" id="val-timer">60s</strong>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="hud-pill env-pill" id="hud-env">
+              <span class="env-icon" id="env-icon" aria-hidden="true">≈</span>
+              <span class="wind-compass" id="wind-compass" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="15" height="15">
+                  <path d="M10 2 L14.5 16 L10 13 L5.5 16 Z" fill="currentColor" />
+                </svg>
+              </span>
+              <span id="val-env">晴澜无波</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toast notification -->
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+        <!-- Bottom subtle hint bar -->
+        <div class="hint-bar" id="hint-bar">
+          <span class="hint-tag" id="hint-tag">点水成澜</span>
+          <span id="hint-text">轻点水面荡起清波，长按蓄力推涌大浪；轻波引锦鲤，重浪惊鱼群。</span>
+        </div>
+
+        <!-- Win / Endless Result modal -->
+        <div class="modal-backdrop" id="win-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="win-title">
+          <div class="modal-card">
+            <div class="modal-seal-wrap">
+              <div class="rank-seal" id="win-rank-seal">绝妙</div>
+            </div>
+            <p class="modal-kicker" id="win-level-name">一·初试轻舟</p>
+            <h2 class="modal-title" id="win-title">轻舟已泊岸</h2>
+            <p class="modal-poem" id="win-poem">一叶轻舟入画来，清波碎影落花开。</p>
+
+            <div class="modal-comment-box">
+              <span class="comment-badge">知音题评</span>
+              <span class="comment-text" id="win-comment">轻点破微澜，一苇渡清江</span>
+              <span class="mini-sig-seal" aria-hidden="true">茂池</span>
+            </div>
+
+            <div class="modal-stats">
+              <div class="stat-item">
+                <span class="stat-label" id="stat-label-1">本局涟漪</span>
+                <strong class="stat-value" id="win-ripples">4</strong>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label" id="stat-label-2">雅致基准</span>
+                <strong class="stat-value" id="win-par">5</strong>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label" id="stat-label-3">历史最佳</span>
+                <strong class="stat-value" id="win-best">4</strong>
+              </div>
+            </div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="btn-modal-export">拓印存画</button>
+              <button type="button" class="btn-secondary" id="btn-modal-replay">再渡一次</button>
+              <button type="button" class="btn-primary" id="btn-modal-next">下一关 →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Achievement Seals Modal -->
+        <div class="modal-backdrop" id="seals-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="seals-title">
+          <div class="modal-card seals-modal-card">
+            <div class="seals-modal-header">
+              <div>
+                <h2 class="modal-title seals-modal-title" id="seals-title">朱砂印章簿</h2>
+                <p class="seals-modal-sub" id="seals-modal-sub">已获 0 / 8 方雅印</p>
+              </div>
+              <button type="button" class="icon-btn" id="btn-seals-close" aria-label="关闭印章簿">关闭</button>
+            </div>
+            <div class="seals-grid" id="seals-grid"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="bottom-strip">
+      <span>快捷键：<kbd>1</kbd>–<kbd>7</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
+      <span>轻点微澜 · 长按蓄浪 · 茂池落款 · 离线单页原生运行</span>
+    </footer>
+  </div>
+
+  <script src="levels.js"></script>
+  <script src="audio.js"></script>
+  <script src="physics.js"></script>
+  <script src="renderer.js"></script>
+  <script src="workshop.js"></script>
+  <script src="poet.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
