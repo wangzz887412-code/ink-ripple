@@ -58,6 +58,8 @@
   var btnSeals = document.getElementById('btn-seals');
   var sealCountEl = document.getElementById('seal-count');
   var btnPoet = document.getElementById('btn-poet');
+  var btnDrawerToggle = document.getElementById('btn-drawer-toggle');
+  var envDrawer = document.getElementById('env-drawer');
   var btnReset = document.getElementById('btn-reset');
   var btnMute = document.getElementById('btn-mute');
   var muteGlyph = document.getElementById('mute-glyph');
@@ -920,6 +922,13 @@
   if (btnExport) btnExport.addEventListener('click', exportPainting);
   if (btnPoet) btnPoet.addEventListener('click', togglePoet);
   if (btnMute) btnMute.addEventListener('click', toggleMute);
+
+  if (btnDrawerToggle && envDrawer) {
+    btnDrawerToggle.addEventListener('click', function () {
+      var isOpen = envDrawer.classList.toggle('open');
+      btnDrawerToggle.setAttribute('aria-expanded', String(isOpen));
+    });
+  }
 
   if (btnSeals) {
     btnSeals.addEventListener('click', function () {

@@ -15,21 +15,27 @@
           <span class="cinnabar-seal" id="brand-seal" aria-hidden="true">茂池</span>
         </div>
         <span class="level-subtitle" id="level-name-badge">一·初试轻舟</span>
+        <button type="button" class="icon-btn mobile-drawer-toggle" id="btn-drawer-toggle" aria-expanded="false" aria-controls="env-drawer" title="展开画境与天象设置">
+          <span>景 · 天</span>
+          <span class="drawer-caret" aria-hidden="true">▾</span>
+        </button>
       </div>
 
       <div class="controls-cluster">
-        <div class="control-group" aria-label="画卷主题切换">
-          <span class="control-label">画境</span>
-          <div class="segmented" id="theme-switcher" role="group" aria-label="主题"></div>
-        </div>
+        <div class="env-drawer" id="env-drawer">
+          <div class="control-group" aria-label="画卷主题切换">
+            <span class="control-label">画境</span>
+            <div class="segmented" id="theme-switcher" role="group" aria-label="主题"></div>
+          </div>
 
-        <div class="control-group weather-control-group" aria-label="天象气候切换">
-          <span class="control-label">天象</span>
-          <div class="segmented segmented-weather" id="weather-switcher" role="group" aria-label="天气"></div>
-          <button type="button" class="toggle-chip active" id="btn-auto-weather" title="自动随机流转天象" aria-pressed="true">
-            <span class="chip-dot" aria-hidden="true"></span>
-            <span>天时流转</span>
-          </button>
+          <div class="control-group weather-control-group" aria-label="天象气候切换">
+            <span class="control-label">天象</span>
+            <div class="segmented segmented-weather" id="weather-switcher" role="group" aria-label="天气"></div>
+            <button type="button" class="toggle-chip active" id="btn-auto-weather" title="自动随机流转天象" aria-pressed="true">
+              <span class="chip-dot" aria-hidden="true"></span>
+              <span>天时流转</span>
+            </button>
+          </div>
         </div>
 
         <div class="action-group">
@@ -190,7 +196,8 @@
     </main>
 
     <footer class="bottom-strip">
-      <span>快捷键：<kbd>1</kbd>–<kbd>7</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
+      <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>7</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
+      <span class="mobile-portrait-tip">竖屏已适配 · 横屏画卷更宽广</span>
       <span>轻点微澜 · 长按蓄浪 · 茂池落款 · 离线单页原生运行</span>
     </footer>
   </div>

@@ -472,11 +472,12 @@
             border-top: inherit;
           }
           @media (max-width: 640px) {
-            .ink-poet-actor { width: 80px; height: 82px; margin-left: -40px; margin-top: -74px; }
-            .ink-poet-sprite { width: 80px; height: 82px; }
-            .ink-poet-shadow { width: 38px; margin-left: -19px; height: 8px; }
-            .ink-poet-bubble { bottom: 84px; font-size: 12px; padding: 6px 10px; }
-            .ink-poet-bubble.is-below { top: 86px; }
+            .ink-poet-actor { width: 64px; height: 65px; margin-left: -32px; margin-top: -60px; }
+            .ink-poet-sprite { width: 64px; height: 65px; }
+            .ink-poet-shadow { width: 30px; margin-left: -15px; height: 7px; }
+            .ink-poet-motes { left: -46px; top: -48px; }
+            .ink-poet-bubble { bottom: 70px; max-width: min(200px, 66vw); min-width: 92px; font-size: 11.5px; padding: 5px 9px; }
+            .ink-poet-bubble.is-below { top: 72px; }
           }
         `;
         document.head.appendChild(style);
@@ -587,8 +588,9 @@
         this.lastPointerY = e.clientY;
 
         // Hang right from the pinched white collar peak under the cursor/finger
-        this.docX = clamp(m.sx + e.clientX, 42, Math.max(50, m.docW - 42));
-        this.docY = clamp(m.sy + e.clientY + 85, 92, Math.max(100, m.docH - 6));
+        const collarOffset = m.vw <= 640 ? 58 : 85;
+        this.docX = clamp(m.sx + e.clientX, 34, Math.max(42, m.docW - 34));
+        this.docY = clamp(m.sy + e.clientY + collarOffset, 68, Math.max(80, m.docH - 6));
 
         // Drive pendulum velocity from drag motion
         this.swingVel += clamp(-dx * 0.045, -0.55, 0.55);
@@ -982,14 +984,21 @@
       this.actorEl.style.transform = `translate3d(${vx.toFixed(1)}px, ${vy.toFixed(1)}px, 0)`;
 
       if (this.bubbleEl) {
-        this.bubbleEl.classList.toggle('is-below', vy < 195);
-        if (vx < 130) {
-          this.bubbleEl.style.left = (47 + (130 - vx) * 0.72).toFixed(0) + 'px';
-        } else if (vx > m.vw - 130) {
-          this.bubbleEl.style.left = (47 - (vx - (m.vw - 130)) * 0.72).toFixed(0) + 'px';
-        } else {
-          this.bubbleEl.style.left = '50%';
-        }
+        this.bubbleEl.classList.toggle('is-below', vy < (m.vw <= 640 ? 150 : 195));
+        const isMobile = m.vw <= 640;
+        const actorHalfW = isMobile ? 32 : 47;
+        const estHalfBubble = Math.max(
+          isMobile ? 54 : 68,
+          Math.min(
+            isMobile ? Math.min(100, m.vw * 0.33) : 123,
+            (this.bubbleEl.offsetWidth || (isMobile ? 168 : 210)) * 0.5
+          )
+        );
+        const edgePad = 10;
+        const desiredCenterX = vx;
+        const clampedCenterX = clamp(desiredCenterX, edgePad + estHalfBubble, Math.max(edgePad + estHalfBubble, m.vw - edgePad - estHalfBubble));
+        const shiftX = clampedCenterX - desiredCenterX;
+        this.bubbleEl.style.left = (actorHalfW + shiftX).toFixed(1) + 'px';
       }
     }
 
