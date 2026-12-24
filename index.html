@@ -20,22 +20,26 @@
     <!-- Full-Viewport Animated Ink Canvas -->
     <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true"></canvas>
 
-    <!-- Waiting State: Click to Start Playback -->
+    <!-- Waiting State: Click the Floating Paper Boat to Start (no modal box!) -->
     <div class="intro-gate" id="intro-gate">
-      <div class="intro-gate-card">
-        <div class="intro-crest">
-          <span class="intro-crest-seal">茂池</span>
-        </div>
-        <p class="intro-gate-kicker">宋画水墨 · 物理益智画卷</p>
+      <div class="intro-hero-titles">
+        <p class="intro-gate-kicker">宋画水墨 · 物理益智</p>
         <h1 class="intro-brand">墨韵渡舟</h1>
         <p class="intro-en">INK &amp; RIPPLE</p>
-        <p class="intro-gate-desc">一滴水墨，一叶扁舟。点击下方展卷，聆听五声清韵并步入宋画水境。</p>
-        <button type="button" class="intro-play-btn" id="btn-intro-play">
-          <span class="intro-play-ring" aria-hidden="true"></span>
-          <span>点墨启幕 · 点击播放</span>
-        </button>
-        <p class="intro-gate-tip">点击画面或按 Enter 开始播放序幕</p>
       </div>
+      <button type="button" class="intro-boat-trigger" id="btn-intro-play" aria-label="轻触小舟开始播放序幕">
+        <span class="boat-ripple-ring r1" aria-hidden="true"></span>
+        <span class="boat-ripple-ring r2" aria-hidden="true"></span>
+        <svg class="intro-boat-svg" viewBox="0 0 110 56" width="110" height="56" aria-hidden="true">
+          <ellipse cx="55" cy="44" rx="34" ry="7" fill="rgba(42, 38, 32, 0.10)"/>
+          <polygon points="96,28 66,42 26,38 14,28 26,18 66,14" fill="#fcf8ee" stroke="#362e26" stroke-width="1.6" stroke-linejoin="round"/>
+          <polygon points="78,28 58,36 28,34 28,22 58,20" fill="#d4c7ae"/>
+          <polygon points="72,28 46,35 34,28" fill="#e8dec8"/>
+          <polygon points="72,28 46,21 34,28" fill="#fcf8ee"/>
+          <line x1="94" y1="28" x2="16" y2="28" stroke="#362e26" stroke-width="1.1"/>
+        </svg>
+        <span class="intro-boat-hint">轻触小舟 · 展卷入画</span>
+      </button>
     </div>
 
     <!-- 3-Act Poetic Narration (visible during playback) -->
@@ -51,21 +55,20 @@
         <p class="intro-sub">借玉石回声绕礁，点水中石灯破闸，拾落花而归灯火渡口</p>
       </div>
       <div class="intro-act" id="intro-act-3">
-        <div class="intro-crest">
-          <span class="intro-crest-seal">茂池</span>
-        </div>
         <h2 class="intro-brand">墨韵渡舟</h2>
         <p class="intro-en">INK &amp; RIPPLE</p>
         <p class="intro-sub">画卷将启 · 请君入画</p>
       </div>
     </div>
 
-    <!-- Bottom Controls -->
+    <!-- Bottom Minimal Controls (3 ink dots instead of a clunky progress bar) -->
     <div class="intro-controls">
-      <div class="intro-progress-track" aria-hidden="true">
-        <div class="intro-progress-fill" id="intro-progress-fill"></div>
+      <div class="intro-dots" id="intro-dots" aria-hidden="true">
+        <span class="intro-dot" id="intro-dot-1"></span>
+        <span class="intro-dot" id="intro-dot-2"></span>
+        <span class="intro-dot" id="intro-dot-3"></span>
       </div>
-      <button type="button" class="intro-skip-btn" id="btn-intro-skip">直接入画 · Skip</button>
+      <button type="button" class="intro-skip-btn" id="btn-intro-skip">直接入画</button>
     </div>
   </section>
 
@@ -231,7 +234,6 @@
             <div class="modal-comment-box">
               <span class="comment-badge">知音题评</span>
               <span class="comment-text" id="win-comment">轻点破微澜，一苇渡清江</span>
-              <span class="mini-sig-seal" aria-hidden="true">茂池</span>
             </div>
 
             <div class="modal-stats">
@@ -302,7 +304,7 @@
     <footer class="bottom-strip">
       <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
       <span class="mobile-portrait-tip">竖屏已适配 · 横屏画卷更宽广</span>
-      <span>轻点微澜 · 长按蓄浪 · 茂池落款 · 离线单页原生运行</span>
+      <span>轻点微澜 · 长按蓄浪 · 离线单页原生运行</span>
     </footer>
   </div>
 

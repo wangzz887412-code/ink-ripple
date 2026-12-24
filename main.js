@@ -117,7 +117,9 @@
   var introGate = document.getElementById('intro-gate');
   var btnIntroPlay = document.getElementById('btn-intro-play');
   var introCanvas = document.getElementById('intro-canvas');
-  var introProgressFill = document.getElementById('intro-progress-fill');
+  var introDot1 = document.getElementById('intro-dot-1');
+  var introDot2 = document.getElementById('intro-dot-2');
+  var introDot3 = document.getElementById('intro-dot-3');
   var btnIntroSkip = document.getElementById('btn-intro-skip');
   var introAct1 = document.getElementById('intro-act-1');
   var introAct2 = document.getElementById('intro-act-2');
@@ -1453,6 +1455,9 @@
     if (introAct1) introAct1.classList.toggle('is-active', actIndex === 1);
     if (introAct2) introAct2.classList.toggle('is-active', actIndex === 2);
     if (introAct3) introAct3.classList.toggle('is-active', actIndex === 3);
+    if (introDot1) introDot1.classList.toggle('is-active', actIndex === 1);
+    if (introDot2) introDot2.classList.toggle('is-active', actIndex === 2);
+    if (introDot3) introDot3.classList.toggle('is-active', actIndex === 3);
 
     if (actIndex !== introLastAct && actIndex > 0) {
       introLastAct = actIndex;
@@ -1602,10 +1607,6 @@
     }
 
     ctx.restore();
-
-    if (introProgressFill) {
-      introProgressFill.style.width = (prog * 100).toFixed(1) + '%';
-    }
   }
 
   function unrollIntoGame() {
@@ -1671,7 +1672,6 @@
     introScreen.classList.add('is-waiting');
     introScreen.setAttribute('aria-hidden', 'false');
     setIntroAct(0);
-    if (introProgressFill) introProgressFill.style.width = '0%';
 
     if (autoPlay) {
       beginIntroPlayback();
@@ -1703,11 +1703,6 @@
   if (btnIntroPlay) {
     btnIntroPlay.addEventListener('click', function (ev) {
       ev.stopPropagation();
-      beginIntroPlayback();
-    });
-  }
-  if (introGate) {
-    introGate.addEventListener('click', function () {
       beginIntroPlayback();
     });
   }

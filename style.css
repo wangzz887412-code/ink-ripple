@@ -764,6 +764,65 @@ body[data-theme="moon"] .scroll-frame {
   filter: saturate(0.65);
 }
 
+/* Harmonized Ink-Wash Custom Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(112, 98, 78, 0.28) transparent;
+}
+
+body[data-theme="moon"] * {
+  scrollbar-color: rgba(150, 184, 222, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(112, 98, 78, 0.26);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(112, 98, 78, 0.45);
+}
+
+body[data-theme="moon"] ::-webkit-scrollbar-thumb {
+  background: rgba(150, 184, 222, 0.26);
+}
+
+.level-bar {
+  scrollbar-width: none;
+}
+
+.level-bar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Expressive Calligraphy Art Script for 茂池 brand seal */
+.cinnabar-seal {
+  font-family: "STXingkai", "Xingkai SC", "FZShuTi", "STKaiti", "KaiTi", var(--font-serif) !important;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(180, 46, 36, 0.14) !important;
+  color: #a93226 !important;
+  border: 1px solid rgba(180, 46, 36, 0.48) !important;
+  box-shadow: none !important;
+  transform: rotate(-3deg);
+}
+
+body[data-theme="moon"] .cinnabar-seal {
+  background: rgba(214, 72, 58, 0.20) !important;
+  color: #f4a498 !important;
+  border-color: rgba(232, 108, 94, 0.52) !important;
+}
+
 /* Fullscreen Standalone Intro & Scroll Unroll Transition */
 body.intro-active {
   overflow: hidden;
@@ -873,94 +932,104 @@ body.intro-active .ink-poet-bubble {
   position: relative;
   z-index: 4;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 44px;
   padding: 24px;
   text-align: center;
-  cursor: pointer;
-  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .intro-screen:not(.is-waiting) .intro-gate {
   opacity: 0;
-  transform: scale(0.96);
+  transform: translateY(-10px) scale(0.97);
   pointer-events: none;
 }
 
-.intro-gate-card {
-  width: min(520px, 92vw);
-  padding: 40px 32px 34px;
-  border-radius: 20px;
-  background: rgba(248, 242, 229, 0.72);
-  border: 1px solid rgba(92, 72, 50, 0.18);
-  box-shadow: 0 28px 72px rgba(42, 32, 20, 0.14), inset 0 0 0 6px rgba(181, 58, 45, 0.04);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+.intro-hero-titles {
+  pointer-events: none;
 }
 
 .intro-gate-kicker {
   font-family: var(--font-serif);
   font-size: 13px;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.34em;
   color: #7c5c42;
-  margin: 0 0 12px 0.28em;
+  margin: 0 0 12px 0.34em;
 }
 
-.intro-gate-desc {
-  font-family: var(--font-serif);
-  font-size: 14.5px;
-  line-height: 1.8;
-  color: #4f4b44;
-  margin: 14px auto 26px;
-  max-width: 34ch;
-}
-
-.intro-play-btn {
+.intro-boat-trigger {
   position: relative;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 14px;
   appearance: none;
-  border: 1.5px solid #a8372a;
-  background: linear-gradient(135deg, #c14436, #9d2e22);
-  color: #fff8f2;
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  padding: 13px 30px;
-  border-radius: 999px;
+  border: none;
+  background: transparent;
+  padding: 18px 28px;
   cursor: pointer;
-  box-shadow: 0 12px 28px rgba(168, 55, 42, 0.30);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  color: #2c2824;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.intro-play-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 34px rgba(168, 55, 42, 0.38);
+.intro-boat-trigger:hover {
+  transform: translateY(-4px) scale(1.04);
 }
 
-.intro-play-ring {
-  width: 9px;
-  height: 9px;
+.intro-boat-trigger:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.intro-boat-svg {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 8px 16px rgba(42, 34, 24, 0.14));
+  animation: introBoatBob 3.8s ease-in-out infinite;
+}
+
+@keyframes introBoatBob {
+  0%, 100% { transform: translateY(0px) rotate(-1.6deg); }
+  50% { transform: translateY(-6px) rotate(1.8deg); }
+}
+
+.boat-ripple-ring {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: 64px;
+  height: 28px;
   border-radius: 50%;
-  background: #fff2e4;
-  box-shadow: 0 0 0 0 rgba(255, 242, 228, 0.8);
-  animation: introDotPulse 2s infinite;
+  border: 1.4px solid rgba(56, 62, 66, 0.36);
+  transform: translate(-50%, -50%) scale(0.8);
+  pointer-events: none;
+  animation: boatWaterRipple 3.4s ease-out infinite;
 }
 
-@keyframes introDotPulse {
-  0% { box-shadow: 0 0 0 0 rgba(255, 242, 228, 0.75); }
-  70% { box-shadow: 0 0 0 10px rgba(255, 242, 228, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 242, 228, 0); }
+.boat-ripple-ring.r2 {
+  animation-delay: 1.7s;
 }
 
-.intro-gate-tip {
-  margin: 14px 0 0;
-  font-size: 12px;
-  color: #7c756b;
-  letter-spacing: 0.08em;
+@keyframes boatWaterRipple {
+  0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.65; }
+  100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+
+.intro-boat-hint {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.24em;
+  color: #5a4e42;
+  margin-left: 0.24em;
+  transition: color 0.2s ease;
+}
+
+.intro-boat-trigger:hover .intro-boat-hint {
+  color: #a63d30;
 }
 
 .intro-stage-copy {
@@ -1069,25 +1138,29 @@ body.intro-active .ink-poet-bubble {
   transition: opacity 0.35s ease;
 }
 
-.intro-progress-track {
-  flex: 1;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(45, 42, 36, 0.14);
-  overflow: hidden;
+.intro-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   opacity: 0;
   transition: opacity 0.35s ease;
 }
 
-.intro-screen.is-playing .intro-progress-track {
+.intro-screen.is-playing .intro-dots {
   opacity: 1;
 }
 
-.intro-progress-fill {
-  height: 100%;
-  width: 0%;
-  background: linear-gradient(90deg, #3c6e68, #b53a2d);
-  border-radius: 999px;
+.intro-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(45, 42, 36, 0.22);
+  transition: transform 0.35s ease, background-color 0.35s ease;
+}
+
+.intro-dot.is-active {
+  background: #a63d30;
+  transform: scale(1.45);
 }
 
 .intro-skip-btn {
