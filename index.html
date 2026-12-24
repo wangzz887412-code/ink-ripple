@@ -23,6 +23,7 @@
 
       <div class="controls-cluster">
         <div class="env-drawer" id="env-drawer">
+          <span class="env-lock-badge" id="env-lock-badge" title="主线与挑战关卡使用内置画境天象，进入「禅·自由戏水」可自由调节">关卡内置 · 自由模式可调</span>
           <div class="control-group" aria-label="画卷主题切换">
             <span class="control-label">画境</span>
             <div class="segmented" id="theme-switcher" role="group" aria-label="主题"></div>
@@ -93,8 +94,38 @@
       <div class="scroll-frame" id="scroll-frame">
         <canvas id="game-canvas" width="960" height="560" aria-label="墨韵渡舟互动水墨画布"></canvas>
 
+        <!-- Cinematic Ink-Wash Intro Sequence -->
+        <div class="intro-overlay" id="intro-overlay" role="dialog" aria-modal="true" aria-label="墨韵渡舟序幕引入">
+          <canvas id="intro-canvas" class="intro-canvas" width="960" height="560" aria-hidden="true"></canvas>
+          <div class="intro-stage-copy">
+            <div class="intro-act" id="intro-act-1">
+              <p class="intro-kicker">序 · 落墨</p>
+              <h2 class="intro-verse">一滴墨，荡起千里烟波</h2>
+              <p class="intro-sub">宣纸为水，指尖生澜</p>
+            </div>
+            <div class="intro-act" id="intro-act-2">
+              <p class="intro-kicker">引 · 渡舟</p>
+              <h2 class="intro-verse">不执桨，唯以涟漪引轻舟</h2>
+              <p class="intro-sub">借玉石回声绕礁，点水中石灯破闸，拾落花而归渡口</p>
+            </div>
+            <div class="intro-act" id="intro-act-3">
+              <div class="intro-crest">
+                <span class="intro-crest-seal">茂池</span>
+              </div>
+              <h2 class="intro-brand">墨韵渡舟</h2>
+              <p class="intro-en">INK &amp; RIPPLE</p>
+            </div>
+          </div>
+          <div class="intro-controls">
+            <div class="intro-progress-track" aria-hidden="true">
+              <div class="intro-progress-fill" id="intro-progress-fill"></div>
+            </div>
+            <button type="button" class="intro-skip-btn" id="btn-intro-skip">跳过序幕 · Skip</button>
+          </div>
+        </div>
+
         <!-- Scroll Title Screen Overlay -->
-        <div class="title-overlay" id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-overlay-heading">
+        <div class="title-overlay is-dismissed" id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-overlay-heading" aria-hidden="true">
           <div class="title-scroll-card">
             <div class="title-seal-row">
               <span class="title-vertical-sub">宋画水墨 · 物理益智</span>
@@ -108,7 +139,10 @@
               <button type="button" class="btn-secondary" id="btn-title-daily">每日一卷</button>
               <button type="button" class="btn-secondary" id="btn-title-endless">无尽寻花</button>
             </div>
-            <p class="title-tip">轻点微澜 · 长按三档蓄波（微澜 / 清波 / 惊涛） · 按 Enter 直接入画</p>
+            <div class="title-bottom-row">
+              <p class="title-tip">轻点微澜 · 长按三档蓄波（微澜 / 清波 / 惊涛）</p>
+              <button type="button" class="title-replay-intro" id="btn-replay-intro">重观序幕</button>
+            </div>
           </div>
         </div>
 

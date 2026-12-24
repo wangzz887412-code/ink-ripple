@@ -96,10 +96,18 @@
   var hintText = document.getElementById('hint-text');
 
   var winModal = document.getElementById('win-modal');
+  var introOverlay = document.getElementById('intro-overlay');
+  var introCanvas = document.getElementById('intro-canvas');
+  var introProgressFill = document.getElementById('intro-progress-fill');
+  var btnIntroSkip = document.getElementById('btn-intro-skip');
+  var introAct1 = document.getElementById('intro-act-1');
+  var introAct2 = document.getElementById('intro-act-2');
+  var introAct3 = document.getElementById('intro-act-3');
   var titleOverlay = document.getElementById('title-overlay');
   var btnTitleStart = document.getElementById('btn-title-start');
   var btnTitleDaily = document.getElementById('btn-title-daily');
   var btnTitleEndless = document.getElementById('btn-title-endless');
+  var btnReplayIntro = document.getElementById('btn-replay-intro');
   var winRankSeal = document.getElementById('win-rank-seal');
   var winLevelName = document.getElementById('win-level-name');
   var winTitle = document.getElementById('win-title');
@@ -249,7 +257,33 @@
     btnAutoWeather.setAttribute('aria-pressed', String(autoWeatherEnabled));
   }
 
+  function isFreeEnvMode() {
+    return Boolean((state && state.zen) || currentMode === 'editor');
+  }
+
+  function syncEnvLockUI() {
+    var allowed = isFreeEnvMode();
+    if (envDrawer) {
+      envDrawer.classList.toggle('is-locked', !allowed);
+    }
+    var containers = [themeSwitcher, weatherSwitcher];
+    for (var c = 0; c < containers.length; c++) {
+      if (!containers[c]) continue;
+      var btns = containers[c].querySelectorAll('.seg-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].disabled = !allowed;
+      }
+    }
+    if (btnAutoWeather) {
+      btnAutoWeather.disabled = !allowed;
+    }
+  }
+
   function toggleAutoWeather() {
+    if (!isFreeEnvMode()) {
+      showToast('主线与挑战关卡使用内置天象，进入「禅·自由戏水」可自由调节');
+      return;
+    }
     autoWeatherEnabled = !autoWeatherEnabled;
     if (state) {
       state.autoWeather = autoWeatherEnabled;
@@ -279,6 +313,10 @@
         btn.dataset.value = t.id;
         btn.textContent = t.label;
         btn.addEventListener('click', function () {
+          if (!isFreeEnvMode()) {
+            showToast('本关画境为内置设定，进入「禅·自由戏水」可自由切换');
+            return;
+          }
           if (sound && typeof sound.ensure === 'function') sound.ensure();
           applyTheme(t.id, true);
         });
@@ -295,6 +333,10 @@
         btn.dataset.value = w.id;
         btn.textContent = w.label;
         btn.addEventListener('click', function () {
+          if (!isFreeEnvMode()) {
+            showToast('本关天象为内置设定，进入「禅·自由戏水」可自由切换');
+            return;
+          }
           if (sound && typeof sound.ensure === 'function') sound.ensure();
           applyWeather(w.id, true, false);
         });
@@ -636,13 +678,15 @@
     closeWinModal();
     activePointerId = null;
 
-    var targetTheme = keepTheme ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
+    var isFree = Boolean(def.zen || mode === 'editor');
+    var targetTheme = (isFree && keepTheme) ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
+    var targetWeather = def.defaultWeather || 'calm';
 
-    // No weather override: Physics picks a random weather from the 6 dynamic weathers
+    // Non-Zen levels lock to built-in level theme & weather; Zen free mode allows full customization
     state = mode === 'endless' && typeof Physics.createEndlessState === 'function'
-      ? Physics.createEndlessState()
-      : Physics.createLevelState(def);
-    state.autoWeather = autoWeatherEnabled;
+      ? Physics.createEndlessState(targetWeather)
+      : Physics.createLevelState(def, isFree ? currentWeather : targetWeather);
+    state.autoWeather = isFree ? autoWeatherEnabled : false;
     state.charge = null;
     currentWeather = state.weather || 'calm';
 
@@ -667,6 +711,7 @@
     applyTheme(targetTheme, false);
     applyWeather(currentWeather, false, true);
     syncAutoWeatherButton();
+    syncEnvLockUI();
     updateModeButtons();
     buildLevelBar();
     updateHud();
@@ -1048,6 +1093,193 @@
     });
   }
 
+  var introRunning = false;
+  var introStartMs = 0;
+  var introRafId = 0;
+  var INTRO_DURATION_MS = 9600;
+
+  function setIntroAct(actIndex) {
+    if (introAct1) introAct1.classList.toggle('is-active', actIndex === 1);
+    if (introAct2) introAct2.classList.toggle('is-active', actIndex === 2);
+    if (introAct3) introAct3.classList.toggle('is-active', actIndex === 3);
+  }
+
+  function renderIntroFrame(elapsedMs) {
+    if (!introCanvas) return;
+    var ctx = introCanvas.getContext('2d');
+    if (!ctx) return;
+    var W = introCanvas.width;
+    var H = introCanvas.height;
+    var t = elapsedMs / 1000;
+    var prog = Math.min(1, elapsedMs / INTRO_DURATION_MS);
+
+    // Warm Xuan paper base
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f5eedf');
+    bg.addColorStop(0.55, '#ede2cb');
+    bg.addColorStop(1, '#e1d3b5');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant celadon mountains slowly rising into view
+    var mAlpha = Math.min(0.22, t * 0.08);
+    ctx.fillStyle = 'rgba(68, 102, 100, ' + mAlpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(0, 210);
+    ctx.quadraticCurveTo(190, 96, 390, 165);
+    ctx.quadraticCurveTo(610, 74, 820, 152);
+    ctx.quadraticCurveTo(910, 130, W, 178);
+    ctx.lineTo(W, 250);
+    ctx.lineTo(0, 250);
+    ctx.closePath();
+    ctx.fill();
+
+    // Act 1..3 concentric ink drop ripples expanding from center
+    var cx = W * 0.5;
+    var cy = H * 0.56;
+    for (var i = 0; i < 4; i++) {
+      var rpT = (t - i * 0.85);
+      if (rpT <= 0) continue;
+      var rad = (rpT * 78) % 360;
+      var alpha = Math.max(0, (1 - rad / 360) * 0.34);
+      ctx.strokeStyle = i === 2 ? 'rgba(46, 138, 130, ' + alpha.toFixed(3) + ')' : 'rgba(38, 42, 46, ' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 2.2 * (1 - rad / 420);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Soft ink bloom center dot in Act 1
+    if (t < 3.6) {
+      var bloomR = Math.min(24, t * 14);
+      var bloomA = Math.max(0, 0.45 * (1 - t / 3.6));
+      var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, bloomR * 2.4);
+      g.addColorStop(0, 'rgba(32, 36, 40, ' + bloomA.toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(32, 36, 40, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx, cy, bloomR * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Act 2+: Origami paper boat gliding gently across the ink water
+    if (t > 2.4) {
+      var bt = Math.min(1, (t - 2.4) / 6.2);
+      var bx = 140 + bt * 680;
+      var by = 365 + Math.sin(t * 2.1) * 14;
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(Math.cos(t * 2.1) * 0.08);
+      ctx.fillStyle = '#fcf8ee';
+      ctx.strokeStyle = 'rgba(44, 40, 34, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(26, 0);
+      ctx.lineTo(8, 13);
+      ctx.lineTo(-18, 10);
+      ctx.lineTo(-24, 0);
+      ctx.lineTo(-18, -10);
+      ctx.lineTo(8, -13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Drifting crimson blossom petals
+    for (var p = 0; p < 12; p++) {
+      var px = ((p * 97 + t * (28 + (p % 3) * 12)) % (W + 40)) - 20;
+      var py = ((p * 63 + t * (16 + (p % 4) * 6) + Math.sin(t * 1.8 + p) * 18) % (H + 20)) - 10;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(t * 1.4 + p);
+      ctx.fillStyle = p % 3 === 0 ? 'rgba(222, 118, 108, 0.55)' : 'rgba(194, 65, 52, 0.58)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.2, 2.7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Act 3 warm harbor lantern glow on right
+    if (t > 6.0) {
+      var la = Math.min(1, (t - 6.0) / 1.8);
+      var lg = ctx.createRadialGradient(W * 0.82, H * 0.52, 4, W * 0.82, H * 0.52, 150);
+      lg.addColorStop(0, 'rgba(246, 178, 72, ' + (0.34 * la).toFixed(3) + ')');
+      lg.addColorStop(1, 'rgba(246, 178, 72, 0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath();
+      ctx.arc(W * 0.82, H * 0.52, 150, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    if (introProgressFill) {
+      introProgressFill.style.width = (prog * 100).toFixed(1) + '%';
+    }
+  }
+
+  function finishIntroSequence() {
+    if (!introRunning && introOverlay && introOverlay.classList.contains('is-dismissed')) return;
+    introRunning = false;
+    if (introRafId) {
+      window.cancelAnimationFrame(introRafId);
+      introRafId = 0;
+    }
+    if (introOverlay) {
+      introOverlay.classList.add('is-dismissed');
+      introOverlay.setAttribute('aria-hidden', 'true');
+    }
+    if (titleOverlay) {
+      titleOverlay.classList.remove('is-dismissed');
+      titleOverlay.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function startIntroSequence() {
+    if (!introOverlay) {
+      finishIntroSequence();
+      return;
+    }
+    introRunning = true;
+    introStartMs = performance.now();
+    introOverlay.classList.remove('is-dismissed');
+    introOverlay.setAttribute('aria-hidden', 'false');
+    if (titleOverlay) {
+      titleOverlay.classList.add('is-dismissed');
+      titleOverlay.setAttribute('aria-hidden', 'true');
+    }
+    setIntroAct(1);
+
+    function stepIntro(nowMs) {
+      if (!introRunning) return;
+      var elapsed = nowMs - introStartMs;
+      if (elapsed < 3200) setIntroAct(1);
+      else if (elapsed < 6600) setIntroAct(2);
+      else setIntroAct(3);
+
+      renderIntroFrame(elapsed);
+
+      if (elapsed >= INTRO_DURATION_MS) {
+        finishIntroSequence();
+        return;
+      }
+      introRafId = window.requestAnimationFrame(stepIntro);
+    }
+
+    introRafId = window.requestAnimationFrame(stepIntro);
+  }
+
+  if (btnIntroSkip) {
+    btnIntroSkip.addEventListener('click', function () {
+      if (sound && typeof sound.ensure === 'function') sound.ensure();
+      finishIntroSequence();
+    });
+  }
+  if (btnReplayIntro) {
+    btnReplayIntro.addEventListener('click', function () {
+      startIntroSequence();
+    });
+  }
+
   function dismissTitleOverlay() {
     if (!titleOverlay || titleOverlay.classList.contains('is-dismissed')) return;
     titleOverlay.classList.add('is-dismissed');
@@ -1079,6 +1311,13 @@
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     var key = ev.key;
+    if (introRunning) {
+      if (key === 'Enter' || key === ' ' || key === 'Escape') {
+        ev.preventDefault();
+        finishIntroSequence();
+      }
+      return;
+    }
     if (titleOverlay && !titleOverlay.classList.contains('is-dismissed')) {
       if (key === 'Enter' || key === ' ') {
         ev.preventDefault();
@@ -1229,6 +1468,7 @@
   buildEditorToolbar();
   updateSealCountUI();
   loadLevel(0, false);
+  startIntroSequence();
 
   window.requestAnimationFrame(tick);
 })();

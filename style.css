@@ -740,6 +740,219 @@ body[data-theme="moon"] .scroll-frame {
   flex-shrink: 0;
 }
 
+/* Locked Environment Controls (non-Zen levels) */
+.env-lock-badge {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-control);
+  border: 1px dashed var(--border-strong);
+  white-space: nowrap;
+}
+
+.env-drawer.is-locked .env-lock-badge {
+  display: inline-flex;
+}
+
+.env-drawer.is-locked .control-group {
+  opacity: 0.48;
+  pointer-events: none;
+  filter: saturate(0.65);
+}
+
+/* Cinematic Ink-Wash Intro Sequence */
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #f2ead8;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.65s ease;
+}
+
+.intro-overlay.is-dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.intro-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.intro-stage-copy {
+  position: relative;
+  z-index: 2;
+  width: min(560px, 88%);
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.intro-act {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.intro-act.is-active {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.intro-kicker {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  letter-spacing: 0.32em;
+  color: #a63d30;
+  margin: 0 0 10px 0.32em;
+}
+
+.intro-verse {
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 4.2vw, 34px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #1f2224;
+  margin: 0 0 10px 0.16em;
+  text-shadow: 0 2px 18px rgba(244, 236, 220, 0.9);
+}
+
+.intro-sub {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #4f5355;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.intro-crest {
+  margin-bottom: 10px;
+}
+
+.intro-crest-seal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: #b53a2d;
+  color: #fff6f0;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  box-shadow: 0 10px 24px rgba(181, 58, 45, 0.32);
+}
+
+.intro-brand {
+  font-family: var(--font-serif);
+  font-size: clamp(34px, 5.5vw, 48px);
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  color: #1a1d1f;
+  margin: 0 0 6px 0.28em;
+}
+
+.intro-en {
+  font-size: 11.5px;
+  letter-spacing: 0.42em;
+  color: #6b6860;
+  margin: 0 0 0 0.42em;
+}
+
+.intro-controls {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.intro-progress-track {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(45, 42, 36, 0.14);
+  overflow: hidden;
+}
+
+.intro-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #3c6e68, #b53a2d);
+  border-radius: 999px;
+}
+
+.intro-skip-btn {
+  appearance: none;
+  border: 1px solid rgba(45, 42, 36, 0.24);
+  background: rgba(250, 245, 234, 0.82);
+  color: #2c2a27;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.intro-skip-btn:hover {
+  background: #fffdf8;
+  transform: translateY(-1px);
+}
+
+.title-bottom-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.title-replay-intro {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--seal-red);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
 /* Modals */
 .title-overlay {
   position: absolute;
