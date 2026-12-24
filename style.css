@@ -744,7 +744,7 @@ body[data-theme="moon"] .scroll-frame {
 .title-overlay {
   position: absolute;
   inset: 0;
-  z-index: 16;
+  z-index: 120;
   display: flex;
   align-items: center;
   justify-content: center;
