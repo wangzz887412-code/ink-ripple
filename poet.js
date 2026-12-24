@@ -33,6 +33,14 @@
     }
   };
 
+  const VOICE_CLIPS = {
+    jumpscare: 'assets/voice/libai-jumpscare.wav',
+    struggle:  'assets/voice/libai-struggle.wav',
+    tease:     'assets/voice/libai-tease.wav',
+    win:       'assets/voice/libai-win.wav',
+    tutorial1: 'assets/voice/libai-tutorial1.wav'
+  };
+
   // Backward-compatible flat export map
   const SPRITE_URLS = SPRITE_SETS.A;
 
@@ -901,36 +909,33 @@
 
     setMuted(flag) {
       this.muted = Boolean(flag);
-      if (this.muted && typeof global.speechSynthesis !== 'undefined') {
-        try { global.speechSynthesis.cancel(); } catch (_) {}
+      if (this.muted && this._activeAudio) {
+        try { this._activeAudio.pause(); } catch (_) {}
       }
     }
 
-    _speakQuote(text) {
-      if (this.muted || !text || typeof global.speechSynthesis === 'undefined' || typeof global.SpeechSynthesisUtterance === 'undefined') {
-        return;
-      }
-      const now = Date.now();
-      if (now - this._lastVoiceAt < 1800) return;
-      this._lastVoiceAt = now;
+    playVoiceClip(key) {
+      if (this.muted || !key || !VOICE_CLIPS[key] || typeof Audio === 'undefined') return;
       try {
-        global.speechSynthesis.cancel();
-        const utter = new global.SpeechSynthesisUtterance(String(text).replace(/[～—]+/g, '，'));
-        utter.lang = 'zh-CN';
-        utter.rate = 1.06;
-        utter.pitch = 1.12;
-        utter.volume = 0.85;
-        const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
-        const zhVoice = voices.find((v) => v && v.lang && v.lang.toLowerCase().indexOf('zh') === 0);
-        if (zhVoice) utter.voice = zhVoice;
-        global.speechSynthesis.speak(utter);
-      } catch (_) {
-        // Ignore speech synthesis errors on restricted platforms
-      }
+        if (this._activeAudio) {
+          this._activeAudio.pause();
+          this._activeAudio.currentTime = 0;
+        }
+        const audio = new Audio(VOICE_CLIPS[key]);
+        audio.volume = 0.92;
+        this._activeAudio = audio;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+
+    _speakQuote(text, clipKey) {
+      if (this.muted || !text) return;
+      if (clipKey) this.playVoiceClip(clipKey);
     }
 
     // Guided Tutorial API for Level 1 step-by-step coaching
-    guideTo(viewportX, viewportY, text) {
+    guideTo(viewportX, viewportY, text, clipKey) {
       if (!this.visible) return;
       this.tutorialActive = true;
       this.isTeasing = false;
@@ -943,7 +948,7 @@
       this.stateTimer = 999;
       this.setForm('A', false);
       this._applySprite('run', false);
-      if (text) this._say(text, 999);
+      if (text) this._say(text, 999, clipKey);
     }
 
     endGuide() {
@@ -963,7 +968,7 @@
         this.jumpscareImgEl.src = SPRITE_SETS.A.jumpscare;
       }
       this.jumpscareEl.classList.add('is-open');
-      this._speakQuote(line);
+      this._speakQuote(line, 'jumpscare');
       if (this.onInteract) {
         try { this.onInteract('run'); } catch (_) {}
       }
@@ -1039,7 +1044,8 @@
       }
 
       this._enterState(action, forceForm);
-      this._say(line, 4.4);
+      const clipMap = { struggle: 'struggle', win: 'win' };
+      this._say(line, 4.4, clipMap[eventName]);
     }
 
     handleClick() {
@@ -1172,13 +1178,13 @@
     // =========================================================================
     // Internal State Machine & Speech Bubble
     // =========================================================================
-    _say(text, duration) {
+    _say(text, duration, clipKey) {
       if (!text || !this.bubbleEl) return;
       this.lastLine = text;
       this.bubbleEl.textContent = text;
       this.bubbleEl.classList.add('is-open');
       this.bubbleTimer = duration || 4.0;
-      this._speakQuote(text);
+      this._speakQuote(text, clipKey);
       this._updatePositionDOM();
     }
 
@@ -1290,7 +1296,7 @@
             const pose = Math.random() < 0.5 ? 'drink' : 'dance';
             this._enterState(pose, 'A');
             this.stateTimer = 3.6;
-            this._say(pick(TEASE_QUIPS, this.lastLine), 3.6);
+            this._say(pick(TEASE_QUIPS, this.lastLine), 3.6, 'tease');
           } else {
             const nextAfter = this.state === 'run'
               ? pick(['idle', 'recite', 'drink'], this.state)

@@ -215,7 +215,7 @@
     var bx = state.boat ? Math.max(60, state.boat.x - 56) : 90;
     var by = state.boat ? state.boat.y + 42 : 320;
     var pt = worldToViewport(bx, by);
-    poet.guideTo(pt.x, pt.y, '第一步：轻点小舟后方水面，荡起微澜推舟前行！');
+    poet.guideTo(pt.x, pt.y, '第一步：轻点小舟后方水面，荡起微澜推舟前行！', 'tutorial1');
   }
 
   function advanceLevel1Tutorial(trigger) {
