@@ -212,8 +212,8 @@
     }
     if (introPhase !== 'done') return;
     tutorialStep = 1;
-    var bx = state.boat ? Math.max(60, state.boat.x - 56) : 90;
-    var by = state.boat ? state.boat.y + 42 : 320;
+    var bx = state.boat ? Math.max(76, state.boat.x + 24) : 140;
+    var by = state.boat ? Math.min(WORLD_H - 36, state.boat.y + 135) : 410;
     var pt = worldToViewport(bx, by);
     poet.guideTo(pt.x, pt.y, '第一步：轻点小舟后方水面，荡起微澜推舟前行！', 'tutorial1');
   }
