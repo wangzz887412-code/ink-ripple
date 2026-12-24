@@ -10,23 +10,35 @@
   // =========================================================================
   const SPRITE_SETS = {
     A: {
-      walk:   'assets/libai-walk.png',
-      run:    'assets/libai-walk.png',
-      idle:   'assets/libai-recite.png',
-      drink:  'assets/libai-drink.png',
-      dance:  'assets/libai-dance.png',
-      recite: 'assets/libai-recite.png',
-      picked: 'assets/libai-picked.png'
+      walk:      'assets/libai-walk.png',
+      run:       'assets/libai-sprint.png',
+      idle:      'assets/libai-recite.png',
+      drink:     'assets/libai-drink.png',
+      dance:     'assets/libai-sword.png',
+      sword:     'assets/libai-sword.png',
+      recite:    'assets/libai-recite.png',
+      picked:    'assets/libai-picked.png',
+      jumpscare: 'assets/libai-jumpscare.png'
     },
     B: {
-      walk:   'assets/libai-b-walk.png',
-      run:    'assets/libai-b-walk.png',
-      idle:   'assets/libai-b-recite.png',
-      drink:  'assets/libai-b-drink.png',
-      dance:  'assets/libai-b-dance.png',
-      recite: 'assets/libai-b-recite.png',
-      picked: 'assets/libai-b-walk.png'
+      walk:      'assets/libai-b-walk.png',
+      run:       'assets/libai-sprint.png',
+      idle:      'assets/libai-b-recite.png',
+      drink:     'assets/libai-b-drink.png',
+      dance:     'assets/libai-b-dance.png',
+      sword:     'assets/libai-sword.png',
+      recite:    'assets/libai-b-recite.png',
+      picked:    'assets/libai-b-walk.png',
+      jumpscare: 'assets/libai-jumpscare.png'
     }
+  };
+
+  const VOICE_CLIPS = {
+    jumpscare: 'assets/voice/libai-jumpscare.wav',
+    struggle:  'assets/voice/libai-struggle.wav',
+    tease:     'assets/voice/libai-tease.wav',
+    win:       'assets/voice/libai-win.wav',
+    tutorial1: 'assets/voice/libai-tutorial1.wav'
   };
 
   // Backward-compatible flat export map
@@ -92,6 +104,37 @@
     '君子好身手，差点把太白当纸船放喽～',
     '待我整整衣襟，继续逍遥！'
   ];
+
+  const TEASE_QUIPS = [
+    '兄台且慢！让太白瞧瞧你要点哪儿～',
+    '哈哈，挡你一笔，先陪太白浮一大白！',
+    '鼠标停在这儿作甚？且看太白舞剑！',
+    '嘿嘿，被我拦住啦！点我我就让开～'
+  ];
+
+  const JUMPSCARE_QUIPS = [
+    '喂——兄台睡着了不成？！酒都温凉啦，快点水面推舟呀！',
+    '发什么呆呢！太白凑近瞧瞧你还在不在——！',
+    '半晌不动一笔，莫非在等太白替你划船？快醒醒！'
+  ];
+
+  const STRUGGLE_LINES = {
+    mild: [
+      '兄台这水波荡得倒挺匀称，只是……渡口好像还在那头哩～',
+      '千金散尽还复来，只是这涟漪步数，怕是要破雅致基准啦～',
+      '莫急莫急，轻舟虽慢，胜在游山玩水好不自在！'
+    ],
+    medium: [
+      '哈哈，兄台莫非是贪恋这江上风景，故意绕着池塘划圈赏荷？',
+      '轻舟虽未过万重山，倒是在这池里画出了一幅好山水！',
+      '兄台这手法，莫非是在池里练太极画圆不成？'
+    ],
+    heavy: [
+      '太白一壶酒都快饮尽了，要不……咱们点个重开，从头再来一局？',
+      '长风破浪会有时——兄台别急，大不了把这池水都拍干便是！',
+      '佩服佩服，连池底的锦鲤都被兄台晃晕啦！'
+    ]
+  };
 
   const CLICK_POEMS_BY_ACTION = {
     recite: RECITE_POEMS,
@@ -207,9 +250,11 @@
       this.theme = 'paper';
       this.visible = true;
 
-      // Sprite box size in logical CSS px
-      this.spriteW = 94;
-      this.spriteH = 96;
+      // Sprite box size in logical CSS px (larger, clearer character presence)
+      this.spriteW = 128;
+      this.spriteH = 130;
+      this.muted = false;
+      this._lastVoiceAt = 0;
 
       // Dual form: 'A' (Q版日常) | 'B' (诗仙高光)
       this.form = 'A';
@@ -250,6 +295,17 @@
       this.lastScrollReactAt = 0;
       this.clickTimestamps = [];
 
+      // Proactive interaction: cursor teasing, idle giant jumpscare, and Level 1 guided tutorial
+      this.mouseX = 0;
+      this.mouseY = 0;
+      this.hasMouse = false;
+      this.lastActivityAt = Date.now();
+      this.teaseCooldown = 14 + Math.random() * 6;
+      this.isTeasing = false;
+      this.isJumpscare = false;
+      this.idleThresholdMs = 26000;
+      this.tutorialActive = false;
+
       // Floating motes (dust/wine/poem/petals/ink-cloud)
       this.motes = [];
       this.moteSpawnCd = 0;
@@ -261,6 +317,8 @@
       this._onResizeBound = this._handleResize.bind(this);
       this._onPointerMoveBound = this._handlePointerMove.bind(this);
       this._onPointerUpBound = this._handlePointerUp.bind(this);
+      this._onGlobalMoveBound = this._handleGlobalActivity.bind(this);
+      this._onGlobalKeyBound = this._handleGlobalKey.bind(this);
 
       if (typeof document !== 'undefined' && document.body) {
         this._buildDOM();
@@ -271,6 +329,9 @@
 
         global.addEventListener('scroll', this._onScrollBound, { passive: true });
         global.addEventListener('resize', this._onResizeBound, { passive: true });
+        global.addEventListener('pointermove', this._onGlobalMoveBound, { passive: true });
+        global.addEventListener('pointerdown', this._onGlobalMoveBound, { passive: true });
+        global.addEventListener('keydown', this._onGlobalKeyBound, { passive: true });
 
         this.lastFrame = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         this._loop(this.lastFrame);
@@ -332,10 +393,10 @@
             position: fixed;
             left: 0;
             top: 0;
-            width: 94px;
-            height: 96px;
-            margin-left: -47px;
-            margin-top: -88px;
+            width: 128px;
+            height: 130px;
+            margin-left: -64px;
+            margin-top: -120px;
             pointer-events: auto;
             cursor: grab;
             touch-action: none;
@@ -351,10 +412,10 @@
           .ink-poet-shadow {
             position: absolute;
             left: 50%;
-            bottom: 3px;
-            width: 46px;
-            height: 10px;
-            margin-left: -23px;
+            bottom: 4px;
+            width: 62px;
+            height: 12px;
+            margin-left: -31px;
             border-radius: 50%;
             pointer-events: none;
             transition: opacity 0.2s ease;
@@ -372,8 +433,8 @@
           }
           .ink-poet-sprite {
             display: block;
-            width: 94px;
-            height: 96px;
+            width: 128px;
+            height: 130px;
             object-fit: contain;
             pointer-events: none;
             user-select: none;
@@ -425,16 +486,16 @@
           .ink-poet-bubble {
             position: absolute;
             left: 50%;
-            bottom: 98px;
+            bottom: 134px;
             transform: translateX(-50%) translateY(6px) scale(0.94);
-            max-width: min(246px, 74vw);
-            min-width: 112px;
-            padding: 7px 12px;
+            max-width: min(264px, 76vw);
+            min-width: 120px;
+            padding: 8px 13px;
             border-radius: 12px;
             border: 1px solid rgba(92, 74, 52, 0.42);
             font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "PingFang SC", serif;
-            font-size: 13px;
-            line-height: 1.45;
+            font-size: 13.5px;
+            line-height: 1.48;
             letter-spacing: 0.03em;
             text-align: center;
             white-space: normal;
@@ -448,7 +509,7 @@
           }
           .ink-poet-bubble.is-below {
             bottom: auto;
-            top: 100px;
+            top: 136px;
           }
           .ink-poet-bubble::after {
             content: "";
@@ -471,13 +532,66 @@
             border-left: inherit;
             border-top: inherit;
           }
+          .ink-poet-jumpscare {
+            position: fixed;
+            inset: 0;
+            z-index: 8800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 24px 16px 0;
+            background: radial-gradient(circle at 50% 62%, rgba(28, 22, 16, 0.25), rgba(16, 12, 8, 0.56));
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            opacity: 0;
+            pointer-events: none;
+            cursor: pointer;
+            transition: opacity 0.28s ease;
+          }
+          .ink-poet-jumpscare.is-open {
+            opacity: 1;
+            pointer-events: auto;
+          }
+          .ink-poet-jumpscare-bubble {
+            max-width: min(560px, 90vw);
+            padding: 14px 22px;
+            margin-bottom: 12px;
+            border-radius: 18px;
+            background: rgba(252, 247, 236, 0.96);
+            border: 2px solid #b53a2d;
+            color: #241e18;
+            font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif;
+            font-size: clamp(18px, 3vw, 24px);
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.5;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+            transform: scale(0.84) translateY(24px);
+            transition: transform 0.38s cubic-bezier(0.22, 1.38, 0.36, 1);
+          }
+          .ink-poet-jumpscare.is-open .ink-poet-jumpscare-bubble {
+            transform: scale(1) translateY(0);
+          }
+          .ink-poet-jumpscare-img {
+            height: min(68vh, 560px);
+            width: auto;
+            max-width: 92vw;
+            object-fit: contain;
+            filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.45));
+            transform: translateY(115%) scale(0.75);
+            transition: transform 0.42s cubic-bezier(0.22, 1.32, 0.36, 1);
+          }
+          .ink-poet-jumpscare.is-open .ink-poet-jumpscare-img {
+            transform: translateY(6%) scale(1.04);
+          }
           @media (max-width: 640px) {
-            .ink-poet-actor { width: 64px; height: 65px; margin-left: -32px; margin-top: -60px; }
-            .ink-poet-sprite { width: 64px; height: 65px; }
-            .ink-poet-shadow { width: 30px; margin-left: -15px; height: 7px; }
-            .ink-poet-motes { left: -46px; top: -48px; }
-            .ink-poet-bubble { bottom: 70px; max-width: min(200px, 66vw); min-width: 92px; font-size: 11.5px; padding: 5px 9px; }
-            .ink-poet-bubble.is-below { top: 72px; }
+            .ink-poet-actor { width: 84px; height: 86px; margin-left: -42px; margin-top: -78px; }
+            .ink-poet-sprite { width: 84px; height: 86px; }
+            .ink-poet-shadow { width: 40px; margin-left: -20px; height: 9px; }
+            .ink-poet-motes { left: -40px; top: -44px; }
+            .ink-poet-bubble { bottom: 90px; max-width: min(210px, 68vw); min-width: 96px; font-size: 12px; padding: 6px 10px; }
+            .ink-poet-bubble.is-below { top: 92px; }
           }
         `;
         document.head.appendChild(style);
@@ -524,9 +638,32 @@
       actor.appendChild(spriteWrap);
       actor.appendChild(motesLayer);
       stage.appendChild(actor);
+
+      // Idle Giant Jumpscare Overlay
+      const jumpscare = document.createElement('div');
+      jumpscare.className = 'ink-poet-jumpscare';
+      jumpscare.setAttribute('role', 'dialog');
+      jumpscare.setAttribute('aria-label', '李白催促互动');
+      const jBubble = document.createElement('div');
+      jBubble.className = 'ink-poet-jumpscare-bubble';
+      const jImg = document.createElement('img');
+      jImg.className = 'ink-poet-jumpscare-img';
+      jImg.alt = '李白突脸';
+      jImg.src = SPRITE_SETS.A.jumpscare;
+      jumpscare.appendChild(jBubble);
+      jumpscare.appendChild(jImg);
+      stage.appendChild(jumpscare);
+      jumpscare.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        this.dismissJumpscare(true);
+      });
+
       document.body.appendChild(stage);
 
       this.stageEl = stage;
+      this.jumpscareEl = jumpscare;
+      this.jumpscareBubbleEl = jBubble;
+      this.jumpscareImgEl = jImg;
       this.actorEl = actor;
       this.shadowEl = shadow;
       this.spriteWrapEl = spriteWrap;
@@ -588,7 +725,7 @@
         this.lastPointerY = e.clientY;
 
         // Hang right from the pinched white collar peak under the cursor/finger
-        const collarOffset = m.vw <= 640 ? 58 : 85;
+        const collarOffset = m.vw <= 640 ? 78 : 114;
         this.docX = clamp(m.sx + e.clientX, 34, Math.max(42, m.docW - 34));
         this.docY = clamp(m.sy + e.clientY + collarOffset, 68, Math.max(80, m.docH - 6));
 
@@ -705,12 +842,12 @@
 
     _applySprite(stateName, autoForm) {
       if (autoForm) {
-        if (stateName === 'dance') {
-          this.setForm('B', true);
+        if (stateName === 'dance' || stateName === 'sword') {
+          this.setForm(Math.random() < 0.55 ? 'A' : 'B', true);
         } else if (stateName === 'drink') {
-          this.setForm((this.theme === 'moon' || Math.random() < 0.5) ? 'B' : 'A', true);
+          this.setForm((this.theme === 'moon' || Math.random() < 0.45) ? 'B' : 'A', true);
         } else if (stateName === 'recite') {
-          this.setForm((this.theme === 'moon' || Math.random() < 0.6) ? 'B' : 'A', true);
+          this.setForm((this.theme === 'moon' || Math.random() < 0.55) ? 'B' : 'A', true);
         } else if (stateName === 'walk' || stateName === 'idle' || stateName === 'run' || stateName === 'picked') {
           this.setForm('A', true);
         }
@@ -770,6 +907,100 @@
       this._say(text, duration || 4.0);
     }
 
+    setMuted(flag) {
+      this.muted = Boolean(flag);
+      if (this.muted && this._activeAudio) {
+        try { this._activeAudio.pause(); } catch (_) {}
+      }
+    }
+
+    playVoiceClip(key) {
+      if (this.muted || !key || !VOICE_CLIPS[key] || typeof Audio === 'undefined') return;
+      try {
+        if (this._activeAudio) {
+          this._activeAudio.pause();
+          this._activeAudio.currentTime = 0;
+        }
+        const audio = new Audio(VOICE_CLIPS[key]);
+        audio.volume = 0.92;
+        this._activeAudio = audio;
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+    }
+
+    _speakQuote(text, clipKey) {
+      if (this.muted || !text) return;
+      if (clipKey) this.playVoiceClip(clipKey);
+    }
+
+    // Guided Tutorial API for Level 1 step-by-step coaching
+    guideTo(viewportX, viewportY, text, clipKey) {
+      if (!this.visible) return;
+      this.tutorialActive = true;
+      this.isTeasing = false;
+      this.dismissJumpscare(false);
+      const m = this._getMetrics();
+      this.targetX = clamp(m.sx + viewportX, 54, Math.max(60, m.docW - 54));
+      this.targetY = clamp(m.sy + viewportY, 108, Math.max(112, m.docH - 14));
+      this.facing = this.targetX >= this.docX ? 1 : -1;
+      this.state = 'run';
+      this.stateTimer = 999;
+      this.setForm('A', false);
+      this._applySprite('run', false);
+      if (text) this._say(text, 999, clipKey);
+    }
+
+    endGuide() {
+      if (!this.tutorialActive) return;
+      this.tutorialActive = false;
+      this.teaseCooldown = 14 + Math.random() * 6;
+      this._enterState('walk', 'A');
+    }
+
+    triggerJumpscare() {
+      if (this.isJumpscare || !this.visible || !this.jumpscareEl) return;
+      this.isJumpscare = true;
+      this.isTeasing = false;
+      const line = pick(JUMPSCARE_QUIPS, this.lastLine);
+      if (this.jumpscareBubbleEl) this.jumpscareBubbleEl.textContent = line;
+      if (this.jumpscareImgEl) {
+        this.jumpscareImgEl.src = SPRITE_SETS.A.jumpscare;
+      }
+      this.jumpscareEl.classList.add('is-open');
+      this._speakQuote(line, 'jumpscare');
+      if (this.onInteract) {
+        try { this.onInteract('run'); } catch (_) {}
+      }
+    }
+
+    dismissJumpscare(withQuip) {
+      if (!this.isJumpscare) return;
+      this.isJumpscare = false;
+      this.lastActivityAt = Date.now();
+      if (this.jumpscareEl) this.jumpscareEl.classList.remove('is-open');
+      if (withQuip) {
+        this._enterState('run', 'A');
+        this._say('嘿嘿，吓着兄台了吧，这就回去！', 3.4);
+      }
+    }
+
+    _handleGlobalActivity(e) {
+      this.lastActivityAt = Date.now();
+      if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        this.mouseX = e.clientX;
+        this.mouseY = e.clientY;
+        this.hasMouse = true;
+      }
+    }
+
+    _handleGlobalKey() {
+      this.lastActivityAt = Date.now();
+      if (this.isJumpscare) {
+        this.dismissJumpscare(true);
+      }
+    }
+
     react(eventName, detail) {
       if (!this.visible || this.isPicked) return;
       const now = Date.now();
@@ -781,7 +1012,13 @@
       let action = 'recite';
       let forceForm = null;
 
-      if (eventName === 'weather') {
+      if (eventName === 'struggle') {
+        const over = (detail && typeof detail.over === 'number') ? detail.over : 3;
+        const bucket = over >= 10 ? STRUGGLE_LINES.heavy : (over >= 6 ? STRUGGLE_LINES.medium : STRUGGLE_LINES.mild);
+        line = pick(bucket, this.lastLine);
+        action = over >= 10 ? 'drink' : 'recite';
+        forceForm = 'A';
+      } else if (eventName === 'weather') {
         const wList = EVENT_LINES.weather[detail] || EVENT_LINES.weather.calm;
         line = (this.theme === 'moon' && detail === 'calm')
           ? pick(MOON_POEMS, this.lastLine)
@@ -807,7 +1044,8 @@
       }
 
       this._enterState(action, forceForm);
-      this._say(line, 4.4);
+      const clipMap = { struggle: 'struggle', win: 'win' };
+      this._say(line, 4.4, clipMap[eventName]);
     }
 
     handleClick() {
@@ -856,6 +1094,9 @@
         global.removeEventListener('pointermove', this._onPointerMoveBound);
         global.removeEventListener('pointerup', this._onPointerUpBound);
         global.removeEventListener('pointercancel', this._onPointerUpBound);
+        global.removeEventListener('pointermove', this._onGlobalMoveBound);
+        global.removeEventListener('pointerdown', this._onGlobalMoveBound);
+        global.removeEventListener('keydown', this._onGlobalKeyBound);
       }
       if (this.stageEl && this.stageEl.parentNode) {
         this.stageEl.parentNode.removeChild(this.stageEl);
@@ -937,12 +1178,13 @@
     // =========================================================================
     // Internal State Machine & Speech Bubble
     // =========================================================================
-    _say(text, duration) {
+    _say(text, duration, clipKey) {
       if (!text || !this.bubbleEl) return;
       this.lastLine = text;
       this.bubbleEl.textContent = text;
       this.bubbleEl.classList.add('is-open');
       this.bubbleTimer = duration || 4.0;
+      this._speakQuote(text, clipKey);
       this._updatePositionDOM();
     }
 
@@ -986,7 +1228,7 @@
       if (this.bubbleEl) {
         this.bubbleEl.classList.toggle('is-below', vy < (m.vw <= 640 ? 150 : 195));
         const isMobile = m.vw <= 640;
-        const actorHalfW = isMobile ? 32 : 47;
+        const actorHalfW = isMobile ? 42 : 64;
         const estHalfBubble = Math.max(
           isMobile ? 54 : 68,
           Math.min(
@@ -1045,10 +1287,22 @@
         const speed = this.state === 'run' ? 290 : 78;
 
         if (dist < 10) {
-          const nextAfter = this.state === 'run'
-            ? pick(['idle', 'recite', 'drink'], this.state)
-            : pick(['idle', 'recite', 'drink', 'dance'], this.state);
-          this._enterState(nextAfter);
+          if (this.tutorialActive) {
+            this.state = 'recite';
+            this.stateTimer = 999;
+            this._applySprite('recite', false);
+          } else if (this.isTeasing) {
+            this.isTeasing = false;
+            const pose = Math.random() < 0.5 ? 'drink' : 'dance';
+            this._enterState(pose, 'A');
+            this.stateTimer = 3.6;
+            this._say(pick(TEASE_QUIPS, this.lastLine), 3.6, 'tease');
+          } else {
+            const nextAfter = this.state === 'run'
+              ? pick(['idle', 'recite', 'drink'], this.state)
+              : pick(['idle', 'recite', 'drink', 'dance'], this.state);
+            this._enterState(nextAfter);
+          }
         } else {
           const step = Math.min(dist, speed * dt);
           this.docX += (dx / dist) * step;
@@ -1059,12 +1313,40 @@
 
       this._updatePositionDOM();
 
-      // Autonomous state transitions (paused while picked up)
-      if (!this.isPicked) {
-        this.stateTimer -= dt;
-        if (this.stateTimer <= 0) {
-          const choices = ['walk', 'walk', 'walk', 'idle', 'recite', 'drink', 'dance'];
-          this._enterState(pick(choices, this.state));
+      // Proactive behaviors (paused during intro, modals, pickup, or tutorial)
+      const inIntro = typeof document !== 'undefined' && document.body && document.body.classList.contains('intro-active');
+      const hasOpenModal = typeof document !== 'undefined' && Boolean(document.querySelector('.modal-backdrop.open'));
+
+      if (!this.isPicked && !this.tutorialActive && !inIntro && !hasOpenModal) {
+        // 1. Idle giant jumpscare after 26s of zero activity
+        if (!this.isJumpscare && Date.now() - this.lastActivityAt >= this.idleThresholdMs) {
+          this.triggerJumpscare();
+        }
+
+        // 2. Playful cursor-chasing nudge every 15-22s
+        if (!this.isJumpscare && !this.isTeasing && this.hasMouse) {
+          this.teaseCooldown -= dt;
+          if (this.teaseCooldown <= 0) {
+            this.teaseCooldown = 16 + Math.random() * 8;
+            const m = this._getMetrics();
+            this.isTeasing = true;
+            this.targetX = clamp(m.sx + this.mouseX, 54, Math.max(60, m.docW - 54));
+            this.targetY = clamp(m.sy + this.mouseY + 34, 108, Math.max(112, m.docH - 14));
+            this.facing = this.targetX >= this.docX ? 1 : -1;
+            this.state = 'run';
+            this.stateTimer = 4.2;
+            this._applySprite('run', true);
+          }
+        }
+
+        // 3. Autonomous state transitions
+        if (!this.isJumpscare) {
+          this.stateTimer -= dt;
+          if (this.stateTimer <= 0) {
+            this.isTeasing = false;
+            const choices = ['walk', 'walk', 'walk', 'idle', 'recite', 'drink', 'dance'];
+            this._enterState(pick(choices, this.state));
+          }
         }
       }
 

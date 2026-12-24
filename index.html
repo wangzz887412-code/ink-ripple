@@ -6,7 +6,80 @@
   <title>墨韵渡舟 · Ink &amp; Ripple</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body data-theme="paper">
+<body data-theme="paper" class="intro-active">
+  <!-- Fullscreen Standalone Cinematic Intro & Scroll Unroll -->
+  <section class="intro-screen is-waiting" id="intro-screen" role="dialog" aria-modal="true" aria-label="墨韵渡舟独立序幕">
+    <!-- Left & Right Scroll Panels with Rosewood Rollers (part outward when unrolling) -->
+    <div class="scroll-wing scroll-wing-left" aria-hidden="true">
+      <div class="scroll-roller scroll-roller-right"></div>
+    </div>
+    <div class="scroll-wing scroll-wing-right" aria-hidden="true">
+      <div class="scroll-roller scroll-roller-left"></div>
+    </div>
+
+    <!-- Full-Viewport Animated Ink Canvas (waiting cover & fallback) -->
+    <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true"></canvas>
+
+    <!-- Full-Viewport AI Song-Painting Intro Video -->
+    <video id="intro-video" class="intro-video" src="assets/intro.mp4" playsinline preload="auto" aria-hidden="true"></video>
+
+    <!-- Waiting State: Click the Floating Paper Boat to Start (no modal box!) -->
+    <div class="intro-gate" id="intro-gate">
+      <div class="intro-hero-titles">
+        <p class="intro-gate-kicker">宋画水墨 · 物理益智</p>
+        <h1 class="intro-brand">墨韵渡舟</h1>
+        <p class="intro-en">INK &amp; RIPPLE</p>
+      </div>
+      <button type="button" class="intro-boat-trigger" id="btn-intro-play" aria-label="轻触小舟开始播放序幕">
+        <span class="boat-ripple-ring r1" aria-hidden="true"></span>
+        <span class="boat-ripple-ring r2" aria-hidden="true"></span>
+        <svg class="intro-boat-svg" viewBox="0 0 130 74" width="130" height="74" aria-hidden="true">
+          <!-- Soft water reflection -->
+          <polygon points="108,46 88,58 42,58 22,46" fill="rgba(52, 48, 42, 0.14)"/>
+          <!-- Back hull interior shadow -->
+          <polygon points="108,42 84,26 46,26 22,42" fill="#b7afa1" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <!-- Central sculptural folded paper peak (left lit, right shaded) -->
+          <polygon points="65,8 42,42 65,42" fill="#f7f2e7" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <polygon points="65,8 65,42 88,42" fill="#cfc7b8" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <!-- Front hull left lit & right shaded facets -->
+          <polygon points="20,40 65,42 46,52" fill="#efe9dc" stroke="#474139" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="110,40 65,42 84,52" fill="#bfb7a8" stroke="#474139" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="46,52 65,42 84,52" fill="#d9d1c2" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+        </svg>
+        <span class="intro-boat-hint">轻触小舟 · 展卷入画</span>
+      </button>
+    </div>
+
+    <!-- 3-Act Poetic Narration (visible during playback) -->
+    <div class="intro-stage-copy" aria-live="polite">
+      <div class="intro-act" id="intro-act-1">
+        <p class="intro-kicker">序 · 落墨</p>
+        <h2 class="intro-verse">一滴墨，荡起千里烟波</h2>
+        <p class="intro-sub">宣纸为水，指尖生澜；轻点荡微波，长按聚惊涛</p>
+      </div>
+      <div class="intro-act" id="intro-act-2">
+        <p class="intro-kicker">引 · 渡舟</p>
+        <h2 class="intro-verse">不执桨，唯以涟漪引轻舟</h2>
+        <p class="intro-sub">借玉石回声绕礁，点水中石灯破闸，拾落花而归灯火渡口</p>
+      </div>
+      <div class="intro-act" id="intro-act-3">
+        <h2 class="intro-brand">墨韵渡舟</h2>
+        <p class="intro-en">INK &amp; RIPPLE</p>
+        <p class="intro-sub">画卷将启 · 请君入画</p>
+      </div>
+    </div>
+
+    <!-- Bottom Minimal Controls (3 ink dots instead of a clunky progress bar) -->
+    <div class="intro-controls">
+      <div class="intro-dots" id="intro-dots" aria-hidden="true">
+        <span class="intro-dot" id="intro-dot-1"></span>
+        <span class="intro-dot" id="intro-dot-2"></span>
+        <span class="intro-dot" id="intro-dot-3"></span>
+      </div>
+      <button type="button" class="intro-skip-btn" id="btn-intro-skip">直接入画</button>
+    </div>
+  </section>
+
   <div class="page-shell">
     <header class="top-bar" aria-label="游戏控制栏">
       <div class="brand-group">
@@ -23,6 +96,7 @@
 
       <div class="controls-cluster">
         <div class="env-drawer" id="env-drawer">
+          <span class="env-lock-badge" id="env-lock-badge" title="主线与挑战关卡使用内置画境天象，进入「禅·自由戏水」可自由调节">关卡内置 · 自由模式可调</span>
           <div class="control-group" aria-label="画卷主题切换">
             <span class="control-label">画境</span>
             <div class="segmented" id="theme-switcher" role="group" aria-label="主题"></div>
@@ -39,6 +113,10 @@
         </div>
 
         <div class="action-group">
+          <button type="button" class="icon-btn" id="btn-replay-intro" title="重新观看全屏水墨序幕">
+            <span class="btn-glyph" aria-hidden="true">卷</span>
+            <span>序幕</span>
+          </button>
           <button type="button" class="icon-btn" id="btn-export" title="拓印导出水墨画作 (PNG)">
             <span class="btn-glyph" aria-hidden="true">画</span>
             <span>存画</span>
@@ -67,7 +145,32 @@
     </header>
 
     <nav class="level-bar-wrap" aria-label="关卡与模式选择">
-      <div class="level-bar" id="level-bar"></div>
+      <button type="button" class="mode-btn dir-trigger-btn" id="btn-directory" title="展开画卷目录总览（查看评级、诗笺与解锁进度）">
+        <span>画卷目录</span>
+        <span class="dir-progress-pill" id="dir-progress-pill">0/11</span>
+      </button>
+      <div class="level-bar-col">
+        <div class="level-bar" id="level-bar"></div>
+        <!-- Interactive Calligraphy Ink-Brush Horizontal Scrollbar (毛笔滑轨) -->
+        <div class="brush-rail" id="level-brush-rail" aria-hidden="true" title="拖动毛笔或滚轮滑动查看全部关卡">
+          <div class="brush-rail-line"></div>
+          <div class="brush-thumb" id="level-brush-thumb">
+            <svg class="brush-svg" viewBox="0 0 116 18" width="116" height="18">
+              <!-- Bamboo shaft -->
+              <rect x="4" y="6.5" width="76" height="5" rx="2.5" fill="#9c7a52" stroke="#5c4228" stroke-width="0.9"/>
+              <line x1="26" y1="6.5" x2="26" y2="11.5" stroke="#5c4228" stroke-width="1"/>
+              <line x1="52" y1="6.5" x2="52" y2="11.5" stroke="#5c4228" stroke-width="1"/>
+              <!-- Hanging tassel ring at tail -->
+              <circle cx="4" cy="9" r="2.2" fill="#b53a2d"/>
+              <!-- Jade/horn ferrule -->
+              <rect x="78" y="5.5" width="11" height="7" rx="1.5" fill="#3c5e58" stroke="#223834" stroke-width="0.8"/>
+              <!-- Ink-dipped calligraphy brush tip -->
+              <path d="M89 5.5 Q102 4.5 113 9 Q102 13.5 89 12.5 Z" fill="#232629"/>
+              <path d="M89 6.8 Q97 6.5 103 9 Q97 11.5 89 11.2 Z" fill="#4f5458" opacity="0.55"/>
+            </svg>
+          </div>
+        </div>
+      </div>
       <div class="mode-bar" id="mode-bar">
         <button type="button" class="mode-btn" id="btn-mode-daily" title="每日固定种子谜题">每日一卷</button>
         <button type="button" class="mode-btn is-hidden" id="btn-mode-reroll" title="随机生成新画卷">换一卷</button>
@@ -134,6 +237,13 @@
         <!-- Toast notification -->
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+        <!-- Ink-Replay Floating Bar -->
+        <div class="replay-bar is-hidden" id="replay-bar" role="status">
+          <span class="replay-dot" aria-hidden="true"></span>
+          <span id="replay-status-text">墨迹重绘中…</span>
+          <button type="button" class="replay-back-btn" id="btn-replay-back">返回结算</button>
+        </div>
+
         <!-- Bottom subtle hint bar -->
         <div class="hint-bar" id="hint-bar">
           <span class="hint-tag" id="hint-tag">点水成澜</span>
@@ -153,7 +263,6 @@
             <div class="modal-comment-box">
               <span class="comment-badge">知音题评</span>
               <span class="comment-text" id="win-comment">轻点破微澜，一苇渡清江</span>
-              <span class="mini-sig-seal" aria-hidden="true">茂池</span>
             </div>
 
             <div class="modal-stats">
@@ -172,6 +281,7 @@
             </div>
 
             <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="btn-modal-replay-trail" title="按2倍速重绘本局墨迹航线">墨迹回放</button>
               <button type="button" class="btn-secondary" id="btn-modal-export">拓印存画</button>
               <button type="button" class="btn-secondary" id="btn-modal-replay">再渡一次</button>
               <button type="button" class="btn-primary" id="btn-modal-next">下一关 →</button>
@@ -179,26 +289,51 @@
           </div>
         </div>
 
-        <!-- Achievement Seals Modal -->
+        <!-- Scroll Directory Modal (画卷目录) -->
+        <div class="modal-backdrop" id="directory-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="directory-title">
+          <div class="modal-card directory-modal-card">
+            <div class="seals-modal-header">
+              <div>
+                <h2 class="modal-title seals-modal-title" id="directory-title">画卷目录</h2>
+                <p class="seals-modal-sub" id="directory-summary">已渡 0/11 卷 · 拾得诗笺 0/11 · 绝妙 0 卷</p>
+              </div>
+              <div class="dir-header-actions">
+                <button type="button" class="toggle-chip" id="btn-toggle-progressive" aria-pressed="false" title="开启后需通关前一关才解锁下一关">
+                  <span class="chip-dot" aria-hidden="true"></span>
+                  <span id="progressive-label">顺序闯关：关</span>
+                </button>
+                <button type="button" class="icon-btn" id="btn-directory-close" aria-label="关闭画卷目录">关闭</button>
+              </div>
+            </div>
+            <div class="directory-grid" id="directory-grid"></div>
+          </div>
+        </div>
+
+        <!-- Achievement Seals & Scroll Fragments Modal -->
         <div class="modal-backdrop" id="seals-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="seals-title">
           <div class="modal-card seals-modal-card">
             <div class="seals-modal-header">
               <div>
-                <h2 class="modal-title seals-modal-title" id="seals-title">朱砂印章簿</h2>
-                <p class="seals-modal-sub" id="seals-modal-sub">已获 0 / 8 方雅印</p>
+                <h2 class="modal-title seals-modal-title" id="seals-title">藏珍阁 · 印章与诗笺</h2>
+                <p class="seals-modal-sub" id="seals-modal-sub">已获 0 / 8 方雅印 · 残页诗笺 0 / 11</p>
               </div>
-              <button type="button" class="icon-btn" id="btn-seals-close" aria-label="关闭印章簿">关闭</button>
+              <button type="button" class="icon-btn" id="btn-seals-close" aria-label="关闭藏珍阁">关闭</button>
+            </div>
+            <div class="collection-tabs" role="tablist">
+              <button type="button" class="col-tab active" id="tab-seals" role="tab" aria-selected="true">朱砂印章簿</button>
+              <button type="button" class="col-tab" id="tab-fragments" role="tab" aria-selected="false">残页诗笺录</button>
             </div>
             <div class="seals-grid" id="seals-grid"></div>
+            <div class="fragments-grid is-hidden" id="fragments-grid"></div>
           </div>
         </div>
       </div>
     </main>
 
     <footer class="bottom-strip">
-      <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>7</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
+      <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
       <span class="mobile-portrait-tip">竖屏已适配 · 横屏画卷更宽广</span>
-      <span>轻点微澜 · 长按蓄浪 · 茂池落款 · 离线单页原生运行</span>
+      <span>轻点微澜 · 长按蓄浪 · 离线单页原生运行</span>
     </footer>
   </div>
 

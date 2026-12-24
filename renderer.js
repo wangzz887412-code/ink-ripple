@@ -23,77 +23,72 @@
     return a + (b - a) * t;
   }
 
-  // 5 authentic traditional Koi palettes (variant 0..4)
-  // 0: 丹顶红白 (Tancho Kohaku)
-  // 1: 大正三色 (Taisho Sanke)
-  // 2: 昭和三色 (Showa)
-  // 3: 黄金鲤 (Yamabuki Ogon)
-  // 4: 水墨锦鲤 (Sumi Ink Koi)
+  // 5 Song-painting sumi-ink watercolor Koi palettes matched to intro.mp4 art direction
   var KOI_PALETTES = [
-    // 0: Tancho Kohaku (pearl-ivory + crisp cinnabar forehead crown)
+    // 0: Silvery Sumi Ink-Wash Koi (signature video look: pearl-mist body + soft charcoal sumi clouds)
     {
-      name: 'tancho',
-      body: '#f7f1e6',
-      bellyShade: 'rgba(186, 168, 144, 0.28)',
-      primary: '#cf362a',
-      secondary: '#e26a52',
-      fin: 'rgba(248, 242, 230, 0.62)',
-      finRay: 'rgba(186, 166, 142, 0.42)',
-      dorsal: 'rgba(220, 206, 186, 0.46)',
-      inkOutline: 'rgba(72, 54, 46, 0.34)',
-      barbel: 'rgba(130, 96, 80, 0.52)'
+      name: 'sumi-pearl',
+      body: '#dad6cc',
+      bellyShade: 'rgba(92, 96, 98, 0.30)',
+      primary: 'rgba(38, 42, 46, 0.80)',
+      secondary: 'rgba(84, 90, 94, 0.52)',
+      fin: 'rgba(218, 216, 210, 0.50)',
+      finRay: 'rgba(64, 70, 74, 0.38)',
+      dorsal: 'rgba(54, 60, 64, 0.42)',
+      inkOutline: 'rgba(42, 46, 50, 0.42)',
+      barbel: 'rgba(58, 62, 66, 0.58)'
     },
-    // 1: Taisho Sanke (ivory + flowing cinnabar hi patches + crisp sumi ink spots)
+    // 1: Mist-Ink & Soft Cinnabar Accent Koi (sumi-silver with subtle mineral vermilion ink dot)
     {
-      name: 'sanke',
-      body: '#f4ece0',
-      bellyShade: 'rgba(176, 158, 134, 0.26)',
-      primary: '#c93a2e',
-      secondary: '#23282e',
-      fin: 'rgba(242, 234, 218, 0.6)',
-      finRay: 'rgba(128, 118, 106, 0.38)',
-      dorsal: 'rgba(208, 186, 168, 0.48)',
-      inkOutline: 'rgba(46, 38, 34, 0.38)',
-      barbel: 'rgba(92, 74, 62, 0.55)'
+      name: 'ink-cinnabar',
+      body: '#e6e0d2',
+      bellyShade: 'rgba(116, 110, 100, 0.26)',
+      primary: 'rgba(176, 62, 50, 0.78)',
+      secondary: 'rgba(42, 46, 50, 0.74)',
+      fin: 'rgba(226, 222, 212, 0.52)',
+      finRay: 'rgba(84, 80, 76, 0.36)',
+      dorsal: 'rgba(96, 90, 84, 0.38)',
+      inkOutline: 'rgba(48, 44, 40, 0.38)',
+      barbel: 'rgba(72, 66, 60, 0.55)'
     },
-    // 2: Showa (deep sumi-ink base + bold cinnabar bands + crisp snow ivory)
+    // 2: Deep Charcoal Sumi Koi (dark ink body + misty silver belly & delicate veil fins)
     {
-      name: 'showa',
-      body: '#252a30',
-      bellyShade: 'rgba(10, 12, 16, 0.45)',
-      primary: '#cc3b2f',
-      secondary: '#f2eadc',
-      fin: 'rgba(92, 100, 110, 0.46)',
-      finRay: 'rgba(218, 212, 200, 0.36)',
-      dorsal: 'rgba(168, 174, 182, 0.32)',
-      inkOutline: 'rgba(12, 14, 18, 0.52)',
-      barbel: 'rgba(206, 198, 184, 0.5)'
+      name: 'charcoal-sumi',
+      body: '#3e4347',
+      bellyShade: 'rgba(18, 20, 22, 0.44)',
+      primary: 'rgba(22, 25, 28, 0.86)',
+      secondary: '#d8d2c5',
+      fin: 'rgba(142, 148, 152, 0.44)',
+      finRay: 'rgba(212, 210, 204, 0.34)',
+      dorsal: 'rgba(180, 184, 188, 0.30)',
+      inkOutline: 'rgba(20, 22, 24, 0.50)',
+      barbel: 'rgba(176, 174, 168, 0.52)'
     },
-    // 3: Yamabuki Ogon (luminous golden-amber + pale champagne sheen)
+    // 3: Muted Antique-Gold & Ink Koi (champagne-ochre ink wash)
     {
-      name: 'ogon',
-      body: '#e6ae3c',
-      bellyShade: 'rgba(156, 98, 18, 0.28)',
-      primary: '#fae18e',
-      secondary: '#cf821f',
-      fin: 'rgba(248, 216, 130, 0.58)',
-      finRay: 'rgba(182, 124, 34, 0.4)',
-      dorsal: 'rgba(255, 238, 168, 0.52)',
-      inkOutline: 'rgba(116, 72, 18, 0.38)',
-      barbel: 'rgba(148, 92, 22, 0.56)'
+      name: 'antique-ochre',
+      body: '#dfd2b4',
+      bellyShade: 'rgba(128, 108, 76, 0.28)',
+      primary: 'rgba(168, 126, 58, 0.72)',
+      secondary: 'rgba(54, 52, 48, 0.58)',
+      fin: 'rgba(228, 218, 194, 0.50)',
+      finRay: 'rgba(112, 92, 60, 0.36)',
+      dorsal: 'rgba(146, 116, 68, 0.36)',
+      inkOutline: 'rgba(66, 56, 42, 0.38)',
+      barbel: 'rgba(92, 76, 52, 0.54)'
     },
-    // 4: Sumi Ink Koi (warm Xuan-ivory + expressive watercolor sumi clouds)
+    // 4: Pure Xuan-Mist Watercolor Koi (translucent silver-grey ink silhouette)
     {
-      name: 'sumi',
-      body: '#ede7da',
-      bellyShade: 'rgba(120, 126, 132, 0.22)',
-      primary: 'rgba(34, 42, 48, 0.84)',
-      secondary: 'rgba(72, 82, 92, 0.52)',
-      fin: 'rgba(220, 224, 226, 0.54)',
-      finRay: 'rgba(62, 72, 80, 0.34)',
-      dorsal: 'rgba(84, 92, 100, 0.36)',
-      inkOutline: 'rgba(38, 44, 50, 0.4)',
-      barbel: 'rgba(54, 62, 70, 0.55)'
+      name: 'mist-ink',
+      body: '#cfd0cb',
+      bellyShade: 'rgba(98, 104, 106, 0.26)',
+      primary: 'rgba(52, 58, 62, 0.76)',
+      secondary: 'rgba(94, 102, 106, 0.46)',
+      fin: 'rgba(208, 212, 212, 0.46)',
+      finRay: 'rgba(66, 74, 78, 0.36)',
+      dorsal: 'rgba(72, 80, 84, 0.38)',
+      inkOutline: 'rgba(46, 52, 56, 0.40)',
+      barbel: 'rgba(60, 66, 70, 0.54)'
     }
   ];
 
@@ -723,6 +718,16 @@
       ctx.save();
       ctx.translate(b.x + 4, b.y + 7);
       ctx.rotate(b.angle || 0);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    if (state.twinBoat) {
+      var tb = state.twinBoat;
+      ctx.save();
+      ctx.translate(tb.x + 4, tb.y + 7);
+      ctx.rotate(tb.angle || 0);
       ctx.beginPath();
       ctx.ellipse(0, 0, 21, 9.5, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1397,7 +1402,16 @@
   // Layer 8: Harbor Dock & Warm Paper Lantern (progressive warmth)
   // ============================================================
   Renderer.prototype._drawHarbor = function (ctx, state, tok, nowSec) {
-    var h = state.def && state.def.harbor;
+    var harbors = [];
+    if (state.def && state.def.harbor) harbors.push(state.def.harbor);
+    if (state.def && state.def.twinHarbor) harbors.push(state.def.twinHarbor);
+    if (!harbors.length) return;
+    for (var hi = 0; hi < harbors.length; hi++) {
+      this._drawSingleHarbor(ctx, harbors[hi], state, tok, nowSec);
+    }
+  };
+
+  Renderer.prototype._drawSingleHarbor = function (ctx, h, state, tok, nowSec) {
     if (!h) return;
 
     var petals = state.petals || [];
@@ -1441,45 +1455,99 @@
     ctx.stroke();
     ctx.restore();
 
-    // Wooden dock pier planks positioned on the outer edge of harbor
+    // Weathered dark-timber pier planks (matching intro.mp4 wooden harbor dock)
     var dockSide = h.x > this.W * 0.5 ? 1 : -1;
     var dx = dockSide * (hr * 0.62);
-    ctx.fillStyle = tok.isDark ? '#2a221d' : '#5e4938';
-    ctx.strokeStyle = tok.isDark ? 'rgba(198, 168, 132, 0.35)' : 'rgba(42, 30, 22, 0.55)';
-    ctx.lineWidth = 1.1;
+
+    // Subtle dark water shadow beneath timber pier
+    ctx.fillStyle = tok.isDark ? 'rgba(2, 6, 12, 0.50)' : 'rgba(38, 30, 22, 0.18)';
+    ctx.fillRect(dx - 13, -17, 28, 38);
+
+    // Timber planks with warm walnut grain tones & iron nail dots
+    ctx.strokeStyle = tok.isDark ? 'rgba(176, 148, 118, 0.28)' : 'rgba(32, 22, 15, 0.62)';
+    ctx.lineWidth = 1.05;
     for (var pl = -2; pl <= 2; pl++) {
-      ctx.fillRect(dx - 11, pl * 7 - 2.5, 22, 5);
-      ctx.strokeRect(dx - 11, pl * 7 - 2.5, 22, 5);
+      ctx.fillStyle = (pl % 2 === 0)
+        ? (tok.isDark ? '#322820' : '#584536')
+        : (tok.isDark ? '#29201a' : '#4a392c');
+      ctx.fillRect(dx - 12, pl * 7 - 2.8, 24, 5.6);
+      ctx.strokeRect(dx - 12, pl * 7 - 2.8, 24, 5.6);
+      // Tiny iron nail dots
+      ctx.fillStyle = 'rgba(24, 18, 12, 0.55)';
+      ctx.fillRect(dx - 9, pl * 7 - 0.6, 1.4, 1.4);
+      ctx.fillRect(dx + 7.5, pl * 7 - 0.6, 1.4, 1.4);
     }
 
-    // Hanging warm paper lantern on post
-    var lx = dx - dockSide * 8;
-    var ly = -16 + Math.sin(nowSec * 2.1) * 1.4;
-    ctx.strokeStyle = tok.isDark ? '#544336' : '#3d2f24';
-    ctx.lineWidth = 2;
+    // Two weathered vertical mooring bollards with coiled hemp rope
+    var bollardX = dx - dockSide * 8;
+    [-14, 14].forEach(function (by) {
+      ctx.fillStyle = tok.isDark ? '#3a2d24' : '#4e3c2e';
+      ctx.strokeStyle = 'rgba(28, 20, 14, 0.65)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(bollardX, by, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Coiled hemp rope highlight
+      ctx.strokeStyle = 'rgba(196, 168, 122, 0.65)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(bollardX, by, 2.1, 0, Math.PI * 1.4);
+      ctx.stroke();
+    });
+
+    // Tall braced L-shaped timber lantern post + ribbed warm amber paper lantern
+    var lx = dx - dockSide * 10;
+    var ly = -17 + Math.sin(nowSec * 2.1) * 1.4;
+    ctx.strokeStyle = tok.isDark ? '#4c3c2e' : '#3a2b20';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(dx, 14);
-    ctx.lineTo(dx, -22);
-    ctx.lineTo(lx, -22);
-    ctx.lineTo(lx, ly - 7);
+    ctx.moveTo(dx + dockSide * 2, 16);
+    ctx.lineTo(dx + dockSide * 2, -26);
+    ctx.lineTo(lx, -26);
+    ctx.lineTo(lx, ly - 8);
+    ctx.stroke();
+    // Diagonal wooden brace
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(dx + dockSide * 2, -19);
+    ctx.lineTo(dx - dockSide * 4, -26);
     ctx.stroke();
 
-    // Lantern body
-    var lantGrad = ctx.createRadialGradient(lx - 1, ly - 1, 1, lx, ly, 9);
-    lantGrad.addColorStop(0, '#fff5cc');
-    lantGrad.addColorStop(0.55, allCollected ? '#f59c42' : '#d68246');
-    lantGrad.addColorStop(1, '#b83f28');
+    // Ribbed cylindrical-oval warm paper lantern body (matching intro.mp4)
+    var lantGrad = ctx.createRadialGradient(lx, ly - 1, 1.5, lx, ly, 10);
+    lantGrad.addColorStop(0, '#fffbe0');
+    lantGrad.addColorStop(0.55, allCollected ? '#f7c552' : '#e5a446');
+    lantGrad.addColorStop(1, '#c66d26');
     ctx.fillStyle = lantGrad;
     ctx.beginPath();
-    ctx.ellipse(lx, ly, 6.2, 8.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(lx, ly, 6.8, 9.0, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shimmering reflection bars beneath lantern in moon theme
-    if (tok.isDark) {
-      for (var s = 0; s < 5; s++) {
-        var ry = 10 + s * 6;
-        var rw = (16 - s * 2.2) + Math.sin(nowSec * 3.8 + s) * 3;
-        ctx.fillStyle = 'rgba(255, 206, 114, ' + (0.28 - s * 0.045).toFixed(3) + ')';
+    // Delicate horizontal bamboo lantern ribs + dark wood caps
+    ctx.strokeStyle = 'rgba(128, 66, 20, 0.36)';
+    ctx.lineWidth = 0.75;
+    for (var rib = -2; rib <= 2; rib++) {
+      var rY = ly + rib * 3.1;
+      var rW = Math.sqrt(Math.max(0, 1 - Math.pow((rib * 3.1) / 9.2, 2))) * 6.5;
+      ctx.beginPath();
+      ctx.moveTo(lx - rW, rY);
+      ctx.lineTo(lx + rW, rY);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#32241a';
+    ctx.fillRect(lx - 3.6, ly - 9.8, 7.2, 2.0);
+    ctx.fillRect(lx - 3.2, ly + 8.0, 6.4, 2.0);
+
+    // Rippling golden lantern water reflection (visible in paper, mist, and moon!)
+    var reflCount = tok.isDark ? 6 : 4;
+    for (var s = 0; s < reflCount; s++) {
+      var ry = 10 + s * 5.2;
+      var rw = (15 - s * 1.9) + Math.sin(nowSec * 3.6 + s) * 2.8;
+      var ra = (tok.isDark ? 0.30 : 0.22) - s * 0.04;
+      if (ra > 0.02) {
+        ctx.fillStyle = 'rgba(252, 206, 108, ' + ra.toFixed(3) + ')';
         ctx.fillRect(lx - rw * 0.5, ry, rw, 1.8);
       }
     }
@@ -1488,9 +1556,173 @@
   };
 
   // ============================================================
-  // Layer 9: Origami Paper Boat & Xuan-Paper Ink Wake
+  // Layer 9: Origami Paper Boat(s), Ink Wake & Replay Ink Brush
   // ============================================================
+  Renderer.prototype._drawSingleBoat = function (ctx, b, tok, nowSec, isTwin) {
+    if (!b) return;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle || 0);
+
+    // Tiny warm bow lantern glow in moon theme
+    if (tok.isDark) {
+      var bg = ctx.createRadialGradient(14, 0, 1, 12, 0, 34);
+      bg.addColorStop(0, isTwin ? 'rgba(255, 184, 152, 0.56)' : 'rgba(255, 224, 148, 0.52)');
+      bg.addColorStop(0.45, isTwin ? 'rgba(222, 92, 74, 0.18)' : 'rgba(240, 162, 74, 0.16)');
+      bg.addColorStop(1, 'rgba(240, 162, 74, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(12, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sculptural Xuan-paper origami boat (matched to intro.mp4 art style)
+    var paperLit = isTwin
+      ? (tok.isDark ? '#f2cbc2' : '#faf0ec')
+      : (tok.isDark ? '#e6edf6' : '#f8f3e8');
+    var paperMid = isTwin
+      ? (tok.isDark ? '#d6978b' : '#e6c2b8')
+      : (tok.isDark ? '#bcc8d8' : '#dcd4c4');
+    var paperShade = isTwin
+      ? (tok.isDark ? '#9e5d54' : '#be8a7e')
+      : (tok.isDark ? '#8b9ab0' : '#b2aa9c');
+    var paperDeep = isTwin
+      ? (tok.isDark ? '#78443d' : '#9c6e64')
+      : (tok.isDark ? '#68788e' : '#948c7f');
+    var inkEdge = tok.isDark ? 'rgba(34, 46, 66, 0.72)' : 'rgba(62, 54, 44, 0.58)';
+
+    // Soft watery mirror reflection slightly offset below hull
+    ctx.save();
+    ctx.translate(2, 5.5);
+    ctx.fillStyle = tok.isDark ? 'rgba(6, 12, 22, 0.34)' : 'rgba(68, 62, 52, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(21, 0);
+    ctx.lineTo(7, 10.5);
+    ctx.lineTo(-15, 8.5);
+    ctx.lineTo(-20, 0);
+    ctx.lineTo(-15, -8.5);
+    ctx.lineTo(7, -10.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Left lit hull side facet
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, -11);
+    ctx.lineTo(-15, -8.8);
+    ctx.lineTo(-21, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperLit;
+    ctx.fill();
+
+    // Right shaded hull side facet
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, 11);
+    ctx.lineTo(-15, 8.8);
+    ctx.lineTo(-21, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperMid;
+    ctx.fill();
+
+    // Outer ink-wash hull outline
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, 11);
+    ctx.lineTo(-15, 8.8);
+    ctx.lineTo(-21, 0);
+    ctx.lineTo(-15, -8.8);
+    ctx.lineTo(7, -11);
+    ctx.closePath();
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Recessed interior fold cavity
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(4, 5.8);
+    ctx.lineTo(-13, 4.8);
+    ctx.lineTo(-13, -4.8);
+    ctx.lineTo(4, -5.8);
+    ctx.closePath();
+    ctx.fillStyle = paperDeep;
+    ctx.fill();
+
+    // Sculptural raised central origami triangular peak (two-tone light/shadow)
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-3, -5.6);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperLit;
+    ctx.fill();
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-3, 5.6);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperShade;
+    ctx.fill();
+    ctx.stroke();
+
+    // Center origami spine crease
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(21, 0);
+    ctx.lineTo(-20, 0);
+    ctx.stroke();
+
+    if (tok.isDark) {
+      var flicker = 0.85 + 0.15 * Math.sin(nowSec * 9);
+      ctx.fillStyle = 'rgba(255, 232, 160, ' + flicker.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(15, 0, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawReplayStroke = function (ctx, pts, count, tok, isTwin) {
+    if (!pts || count < 2) return;
+    var limit = Math.min(pts.length, count);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (var i = 1; i < limit; i++) {
+      var frac = i / limit;
+      ctx.strokeStyle = isTwin
+        ? (tok.isDark ? 'rgba(242, 146, 128, ' + (0.28 + frac * 0.48).toFixed(3) + ')' : 'rgba(186, 62, 48, ' + (0.25 + frac * 0.45).toFixed(3) + ')')
+        : (tok.isDark ? 'rgba(186, 218, 248, ' + (0.28 + frac * 0.52).toFixed(3) + ')' : 'rgba(34, 38, 42, ' + (0.24 + frac * 0.50).toFixed(3) + ')');
+      ctx.lineWidth = 2.0 + Math.sin(frac * Math.PI) * 2.8;
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
   Renderer.prototype._drawBoat = function (ctx, state, tok, nowSec) {
+    // If Win Ink-Replay is running, draw the progressive brush trail and animated ghost boat(s)
+    if (state.replay && state.replay.active) {
+      var rp = state.replay;
+      this._drawReplayStroke(ctx, rp.trail, rp.cursor, tok, false);
+      if (rp.ghostBoat) this._drawSingleBoat(ctx, rp.ghostBoat, tok, nowSec, false);
+      if (rp.twinTrail && rp.twinTrail.length > 1) {
+        this._drawReplayStroke(ctx, rp.twinTrail, rp.twinCursor, tok, true);
+        if (rp.ghostTwin) this._drawSingleBoat(ctx, rp.ghostTwin, tok, nowSec, true);
+      }
+      return;
+    }
+
     var b = state.boat;
     if (!b) return;
 
@@ -1514,7 +1746,7 @@
       trail = this._boatWake;
     }
 
-    // Soft ink-bleed wake trail
+    // Soft ink-bleed wake trail for primary boat
     if (trail && trail.length > 2) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -1530,89 +1762,28 @@
       ctx.restore();
     }
 
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(b.angle || 0);
+    this._drawSingleBoat(ctx, b, tok, nowSec, false);
 
-    // Tiny warm bow lantern glow in moon theme
-    if (tok.isDark) {
-      var bg = ctx.createRadialGradient(14, 0, 1, 12, 0, 34);
-      bg.addColorStop(0, 'rgba(255, 224, 148, 0.52)');
-      bg.addColorStop(0.45, 'rgba(240, 162, 74, 0.16)');
-      bg.addColorStop(1, 'rgba(240, 162, 74, 0)');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(12, 0, 34, 0, Math.PI * 2);
-      ctx.fill();
+    // Optional Twin Boat & its soft wake
+    if (state.twinBoat) {
+      var tb = state.twinBoat;
+      if (tb.fullTrail && tb.fullTrail.length > 2) {
+        var startIdx = Math.max(1, tb.fullTrail.length - 18);
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (var j = startIdx; j < tb.fullTrail.length; j++) {
+          var tf = (j - startIdx + 1) / (tb.fullTrail.length - startIdx + 1);
+          ctx.strokeStyle = 'rgba(196, 82, 68, ' + (tf * 0.20).toFixed(3) + ')';
+          ctx.lineWidth = 1.4 + tf * 3.8;
+          ctx.beginPath();
+          ctx.moveTo(tb.fullTrail[j - 1].x, tb.fullTrail[j - 1].y);
+          ctx.lineTo(tb.fullTrail[j].x, tb.fullTrail[j].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      this._drawSingleBoat(ctx, tb, tok, nowSec, true);
     }
-
-    // Folded origami paper boat hull
-    var paperLight = tok.isDark ? '#dbe4f0' : '#fcf8ee';
-    var paperMid = tok.isDark ? '#b4c2d4' : '#e8dec8';
-    var paperShade = tok.isDark ? '#8e9fb5' : '#cfc2a8';
-    var inkEdge = tok.isDark ? 'rgba(30, 42, 60, 0.72)' : 'rgba(54, 46, 38, 0.65)';
-
-    // Outer hull
-    ctx.beginPath();
-    ctx.moveTo(21, 0);
-    ctx.lineTo(7, 10.5);
-    ctx.lineTo(-14, 8.5);
-    ctx.lineTo(-20, 0);
-    ctx.lineTo(-14, -8.5);
-    ctx.lineTo(7, -10.5);
-    ctx.closePath();
-    ctx.fillStyle = paperLight;
-    ctx.fill();
-    ctx.strokeStyle = inkEdge;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // Inner recessed cockpit shadow
-    ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(4, 5.5);
-    ctx.lineTo(-12, 4.5);
-    ctx.lineTo(-12, -4.5);
-    ctx.lineTo(4, -5.5);
-    ctx.closePath();
-    ctx.fillStyle = paperShade;
-    ctx.fill();
-
-    // Raised central folded paper sail / peak
-    ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, 4.2);
-    ctx.lineTo(-9, 0);
-    ctx.closePath();
-    ctx.fillStyle = paperMid;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, -4.2);
-    ctx.lineTo(-9, 0);
-    ctx.closePath();
-    ctx.fillStyle = paperLight;
-    ctx.fill();
-
-    // Crisp origami fold crease line
-    ctx.strokeStyle = inkEdge;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(-19, 0);
-    ctx.stroke();
-
-    // Tiny glowing bow lantern dot in moon theme
-    if (tok.isDark) {
-      var flicker = 0.85 + 0.15 * Math.sin(nowSec * 9);
-      ctx.fillStyle = 'rgba(255, 232, 160, ' + flicker.toFixed(2) + ')';
-      ctx.beginPath();
-      ctx.arc(15, 0, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
   };
 
   // ============================================================
@@ -1632,7 +1803,11 @@
       var charge = rp.charge || 0;
       var isRain = rp.player === false && maxR <= 70;
       var colRgb = tok.ink;
-      if (rp.color && typeof rp.color === 'string') {
+      if (rp.color === 'echo') {
+        colRgb = tok.isDark ? '112, 224, 214' : '46, 146, 138';
+      } else if (rp.color === 'gold') {
+        colRgb = tok.isDark ? '252, 214, 108' : '212, 148, 36';
+      } else if (rp.color && typeof rp.color === 'string') {
         if (rp.color.indexOf('20') >= 0 || rp.color.indexOf('d') >= 0 || rp.color.indexOf('c') >= 0 || rp.color.indexOf('red') >= 0 || rp.color.indexOf('#d') === 0 || rp.color.indexOf('#c') === 0 || rp.color.indexOf('#e') === 0) {
           colRgb = tok.isDark ? '245, 118, 108' : '198, 56, 48';
         }
@@ -1707,9 +1882,26 @@
 
     var power = clamp(ch.power !== undefined ? ch.power : 0, 0, 1);
     var r = 16 + power * 46;
+    var reachR = 95 + power * 105;
+    var tierLabel = power < 0.35 ? '微澜' : (power < 0.75 ? '清波' : '惊涛');
+    var tierCol = power < 0.35
+      ? (tok.isDark ? 'rgba(176, 210, 240, 0.78)' : 'rgba(56, 68, 76, 0.74)')
+      : (power < 0.75
+          ? (tok.isDark ? 'rgba(116, 218, 208, 0.86)' : 'rgba(42, 134, 126, 0.86)')
+          : (tok.isDark ? 'rgba(248, 126, 108, 0.92)' : 'rgba(196, 56, 46, 0.92)'));
 
     ctx.save();
     ctx.translate(ch.x, ch.y);
+
+    // Soft dashed estimated push-reach preview ring
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(' + tok.ink + ', ' + (0.14 + power * 0.16).toFixed(3) + ')';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.arc(0, 0, reachR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     // Soft expanding ink pool
     var pg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.9);
@@ -1727,10 +1919,10 @@
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Cinnabar accent arc indicating charge progress
+    // Tier progress arc
     if (power > 0.05) {
-      ctx.strokeStyle = tok.isDark ? 'rgba(248, 118, 102, 0.82)' : 'rgba(198, 56, 46, 0.78)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = tierCol;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(0, 0, r + 4.5, -Math.PI * 0.5, -Math.PI * 0.5 + power * Math.PI * 2);
@@ -1749,6 +1941,15 @@
       ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
       ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
       ctx.stroke();
+    }
+
+    // Poetic 3-tier power calligraphy label
+    if (power > 0.08) {
+      ctx.font = 'bold 12px "Songti SC", "STSong", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = tierCol;
+      ctx.fillText(tierLabel, 0, -(r + 12));
     }
 
     ctx.restore();
@@ -2589,6 +2790,442 @@
   };
 
   // ============================================================
+  // New Mechanics: Jade Echo Stones, Stone Lanterns & Bamboo Gates, Floating Texts
+  // ============================================================
+  Renderer.prototype._drawEchoStones = function (ctx, state, tok, nowSec) {
+    var list = state.echoStones || [];
+    if (!list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var es = list[i];
+      var r = es.r || 24;
+      var pulse = es.pulse || 0;
+      var idleWave = 0.5 + 0.5 * Math.sin(nowSec * 2.4 + (es.phase || 0));
+
+      ctx.save();
+      ctx.translate(es.x, es.y);
+
+      // Ambient jade resonance aura
+      var auraR = r * (1.55 + pulse * 0.9 + idleWave * 0.14);
+      var ag = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, auraR);
+      ag.addColorStop(0, 'rgba(72, 182, 174, ' + (0.24 + pulse * 0.35).toFixed(3) + ')');
+      ag.addColorStop(1, 'rgba(72, 182, 174, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Octagonal carved jade stone body
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++) {
+        var ang = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        var rad = r * (k % 2 === 0 ? 1.0 : 0.93);
+        var px = Math.cos(ang) * rad;
+        var py = Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      var sg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
+      if (tok.isDark) {
+        sg.addColorStop(0, '#6ed8cf');
+        sg.addColorStop(0.55, '#2b6f72');
+        sg.addColorStop(1, '#14333d');
+      } else {
+        sg.addColorStop(0, '#a6dfd6');
+        sg.addColorStop(0.55, '#4b928c');
+        sg.addColorStop(1, '#265252');
+      }
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.strokeStyle = tok.isDark ? 'rgba(156, 238, 228, 0.72)' : 'rgba(32, 68, 66, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Inner concentric resonance ring mark
+      ctx.strokeStyle = 'rgba(244, 255, 252, ' + (0.45 + pulse * 0.5).toFixed(2) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.46 + pulse * 0.16), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(248, 255, 252, ' + (0.65 + pulse * 0.35).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2 + pulse * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawLanternsAndGates = function (ctx, state, tok, nowSec) {
+    var gates = state.gates || [];
+    for (var g = 0; g < gates.length; g++) {
+      var gt = gates[g];
+      var alpha = 1 - (gt.openAnim || 0);
+      if (alpha <= 0.02) continue;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      var dx = gt.x2 - gt.x1;
+      var dy = gt.y2 - gt.y1;
+      var len = Math.hypot(dx, dy) || 1;
+      var ux = dx / len;
+      var uy = dy / len;
+
+      // Soft ink-mist barrier glow behind bamboo gate
+      ctx.strokeStyle = tok.isDark ? 'rgba(116, 178, 176, 0.24)' : 'rgba(46, 72, 68, 0.18)';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gt.x1, gt.y1);
+      ctx.lineTo(gt.x2, gt.y2);
+      ctx.stroke();
+
+      // Main bamboo rail
+      ctx.strokeStyle = tok.isDark ? '#78b0a6' : '#35544d';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(gt.x1, gt.y1);
+      ctx.lineTo(gt.x2, gt.y2);
+      ctx.stroke();
+
+      // Bamboo nodes + subtle rope seal
+      var nodes = Math.max(3, Math.floor(len / 44));
+      for (var n = 0; n <= nodes; n++) {
+        var frac = n / nodes;
+        var nx = gt.x1 + dx * frac;
+        var ny = gt.y1 + dy * frac;
+        ctx.fillStyle = tok.isDark ? '#bce0d8' : '#1e3530';
+        ctx.beginPath();
+        ctx.arc(nx, ny, n === 0 || n === nodes ? 5.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center talisman / lock seal
+      var mx = (gt.x1 + gt.x2) * 0.5;
+      var my = (gt.y1 + gt.y2) * 0.5;
+      ctx.fillStyle = '#c24132';
+      ctx.beginPath();
+      ctx.arc(mx, my, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff5e4';
+      ctx.font = 'bold 10px "Songti SC", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('锁', mx, my + 0.5);
+
+      ctx.restore();
+    }
+
+    var lanterns = state.lanterns || [];
+    for (var i = 0; i < lanterns.length; i++) {
+      var lt = lanterns[i];
+      var r = lt.r || 20;
+      var flicker = 0.88 + 0.12 * Math.sin(nowSec * 6 + (lt.phase || 0));
+
+      ctx.save();
+      ctx.translate(lt.x, lt.y);
+
+      // Warm golden aura when lit
+      if (lt.lit) {
+        var gr = r * 2.5;
+        var lg = ctx.createRadialGradient(0, 0, 2, 0, 0, gr);
+        lg.addColorStop(0, 'rgba(255, 226, 134, ' + (0.58 * flicker).toFixed(3) + ')');
+        lg.addColorStop(0.5, 'rgba(244, 168, 56, ' + (0.22 * flicker).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(244, 168, 56, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(0, 0, gr, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Subtle dashed ring hinting ripple interaction
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = tok.isDark ? 'rgba(242, 200, 114, 0.42)' : 'rgba(182, 118, 42, 0.44)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5 + Math.sin(nowSec * 2.5 + i) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Stone pedestal ring
+      ctx.fillStyle = tok.isDark ? '#273548' : '#6c685e';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = tok.isDark ? 'rgba(186, 206, 228, 0.48)' : 'rgba(42, 38, 34, 0.52)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Inner flame core
+      ctx.fillStyle = lt.lit ? '#ffe89c' : (tok.isDark ? '#4a5a6e' : '#a8a092');
+      ctx.beginPath();
+      ctx.arc(0, 0, lt.lit ? 6.5 * flicker : 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawChimes = function (ctx, state, tok, nowSec) {
+    var chimes = state.chimes || [];
+    if (!chimes.length) return;
+
+    // Determine next expected order per gateId
+    var struckCounts = {};
+    for (var i = 0; i < chimes.length; i++) {
+      var k = chimes[i].gateId || 'default';
+      if (chimes[i].struck) struckCounts[k] = (struckCounts[k] || 0) + 1;
+    }
+
+    for (var j = 0; j < chimes.length; j++) {
+      var ch = chimes[j];
+      var r = ch.r || 22;
+      var nextExpected = (struckCounts[ch.gateId || 'default'] || 0) + 1;
+      var isNext = !ch.struck && ch.order === nextExpected;
+      var pulse = ch.pulse || 0;
+      var wrong = ch.wrongPulse || 0;
+      var breathe = 0.5 + 0.5 * Math.sin(nowSec * 3.2 + j);
+
+      ctx.save();
+      ctx.translate(ch.x, ch.y);
+
+      // Next-to-strike pulsing golden guide ring
+      if (isNext) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = tok.isDark ? 'rgba(248, 210, 108, 0.72)' : 'rgba(186, 128, 30, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6 + breathe * 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Luminous resonance glow when struck
+      if (ch.struck || pulse > 0.05 || wrong > 0.05) {
+        var gR = r * (2.1 + pulse * 0.7);
+        var grad = ctx.createRadialGradient(0, 0, 2, 0, 0, gR);
+        if (wrong > 0.05) {
+          grad.addColorStop(0, 'rgba(218, 72, 62, ' + (0.45 * wrong).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(218, 72, 62, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(246, 206, 102, ' + (0.48 + pulse * 0.32).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(246, 206, 102, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, gR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bronze bell silhouette (trapezoid dome)
+      var bg = ctx.createLinearGradient(0, -r * 0.85, 0, r * 0.85);
+      if (ch.struck) {
+        bg.addColorStop(0, '#fae08a');
+        bg.addColorStop(0.55, '#c9932e');
+        bg.addColorStop(1, '#7c5318');
+      } else {
+        bg.addColorStop(0, tok.isDark ? '#6f857e' : '#8b9c8e');
+        bg.addColorStop(0.55, tok.isDark ? '#3d514c' : '#53685c');
+        bg.addColorStop(1, tok.isDark ? '#23312e' : '#31423a');
+      }
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.56, -r * 0.72);
+      ctx.lineTo(r * 0.56, -r * 0.72);
+      ctx.lineTo(r * 0.82, r * 0.68);
+      ctx.quadraticCurveTo(0, r * 0.92, -r * 0.82, r * 0.68);
+      ctx.closePath();
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = ch.struck ? '#fff3c4' : (tok.isDark ? 'rgba(182, 208, 198, 0.55)' : 'rgba(30, 44, 38, 0.62)');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Bell note calligraphy ("宫" / "商" / "角")
+      ctx.font = 'bold 13px "Songti SC", "STSong", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = ch.struck ? '#2a1a05' : '#f4efe2';
+      ctx.fillText(ch.label || String(ch.order), 0, 0.5);
+
+      // Tiny order superscript badge
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = ch.struck ? '#f6d472' : (tok.isDark ? '#cbd8e6' : '#5a5248');
+      ctx.fillText(String(ch.order), 0, -(r + 8));
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawFragment = function (ctx, state, tok, nowSec) {
+    var fr = state.fragment;
+    if (!fr || fr.collected) return;
+
+    var bobY = Math.sin(nowSec * 2.2) * 3.5;
+    var shimmer = 0.55 + 0.45 * Math.sin(nowSec * 3.8);
+
+    ctx.save();
+    ctx.translate(fr.x, fr.y + bobY);
+
+    // Golden aura so player notices hidden poetic slip
+    var gg = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+    gg.addColorStop(0, 'rgba(255, 224, 128, ' + (0.42 * shimmer).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(255, 224, 128, 0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilted miniature scroll slip
+    ctx.rotate(-0.18 + Math.sin(nowSec * 1.4) * 0.08);
+    ctx.fillStyle = tok.isDark ? '#f6ebd2' : '#fffaf0';
+    ctx.strokeStyle = '#c88c24';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.rect(-10, -7, 20, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Miniature calligraphy stroke lines + tiny red seal dot
+    ctx.strokeStyle = 'rgba(54, 46, 38, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-5, -3.5); ctx.lineTo(-5, 3.5);
+    ctx.moveTo(0, -3.5); ctx.lineTo(0, 2.5);
+    ctx.moveTo(5, -3.5); ctx.lineTo(5, 1.5);
+    ctx.stroke();
+    ctx.fillStyle = '#c24132';
+    ctx.fillRect(3.2, 2.2, 2.8, 2.8);
+
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawOnboardingHint = function (ctx, state, tok, nowSec) {
+    if (!state.def || state.def.id !== 0 || state.rippleCount > 0 || !state.boat || state.won || (state.replay && state.replay.active)) {
+      return;
+    }
+    var hx = Math.max(46, state.boat.x - 56);
+    var hy = state.boat.y;
+    var pulse = (nowSec * 0.9) % 1;
+
+    ctx.save();
+    ctx.translate(hx, hy);
+
+    // Expanding soft ink hint rings
+    ctx.strokeStyle = 'rgba(' + tok.ink + ', ' + ((1 - pulse) * 0.55).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 10 + pulse * 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = tok.isDark ? 'rgba(248, 128, 112, 0.72)' : 'rgba(182, 54, 42, 0.68)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center ink dot
+    ctx.fillStyle = tok.isDark ? 'rgba(248, 128, 112, 0.85)' : 'rgba(182, 54, 42, 0.82)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle calligraphy label
+    ctx.font = 'bold 12px "Songti SC", "STSong", "KaiTi", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = tok.isDark ? '#f2d4c8' : '#8a2d22';
+    ctx.fillText('点此推舟', 0, 24);
+
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawRandomEvents = function (ctx, state, tok, nowSec) {
+    // 1. Timed Bonus Golden Lotus (奇遇金莲)
+    var bl = state.bonusLotus;
+    if (bl) {
+      var frac = clamp(bl.life / (bl.maxLife || 11), 0, 1);
+      var pulse = 0.5 + 0.5 * Math.sin(nowSec * 5.2);
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+
+      // Golden radial aura
+      var gg = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse * 6);
+      gg.addColorStop(0, 'rgba(255, 232, 132, 0.58)');
+      gg.addColorStop(1, 'rgba(248, 190, 64, 0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32 + pulse * 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Countdown ring
+      ctx.strokeStyle = 'rgba(232, 168, 42, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+      ctx.stroke();
+
+      // 8-petal golden lotus bloom
+      for (var i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i / 8) * Math.PI * 2 + nowSec * 0.6);
+        ctx.fillStyle = i % 2 === 0 ? '#fce186' : '#eab13d';
+        ctx.beginPath();
+        ctx.ellipse(7, 0, 7.5, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Crimson-Gold Ink Butterflies (墨蝶引路)
+    var bfs = state.butterflies || [];
+    for (var b = 0; b < bfs.length; b++) {
+      var bf = bfs[b];
+      var flap = Math.abs(Math.sin(bf.wingPhase || nowSec * 18));
+      ctx.save();
+      ctx.translate(bf.x, bf.y);
+      ctx.rotate(bf.angle || 0);
+      ctx.fillStyle = tok.isDark ? 'rgba(246, 134, 114, 0.85)' : 'rgba(196, 56, 46, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(-2, -4 * flap - 2, 7, 4.8 * (0.35 + flap * 0.65), -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-2, 4 * flap + 2, 7, 4.8 * (0.35 + flap * 0.65), 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#262422';
+      ctx.fillRect(-5, -1, 10, 2);
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawFloatingTexts = function (ctx, state, tok) {
+    var list = state.floatingTexts || [];
+    if (!list.length) return;
+    ctx.save();
+    ctx.font = 'bold 13px "Songti SC", "STSong", "KaiTi", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i < list.length; i++) {
+      var ft = list[i];
+      var frac = clamp(ft.life / (ft.maxLife || 1.1), 0, 1);
+      var alpha = frac < 0.2 ? frac / 0.2 : (1 - (frac - 0.2) / 0.8);
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = tok.isDark ? 'rgba(8, 16, 30, 0.75)' : 'rgba(248, 242, 228, 0.85)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color || (tok.isDark ? '#f4d284' : '#c23f32');
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  };
+
+  // ============================================================
   // Main Render Entry
   // ============================================================
   Renderer.prototype.render = function (state, nowSec) {
@@ -2599,8 +3236,11 @@
 
     var sx = this.canvas.width / this.W;
     var sy = this.canvas.height / this.H;
+    var shakeMag = state.shake || 0;
+    var jx = shakeMag > 0.05 ? (Math.sin(t * 78) * shakeMag) : 0;
+    var jy = shakeMag > 0.05 ? (Math.cos(t * 92) * shakeMag) : 0;
     ctx.save();
-    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+    ctx.setTransform(sx, 0, 0, sy, jx * sx, jy * sy);
 
     // 1. Cached offscreen background + drifting mist veil + moon water reflection
     var bg = this._getBackground(this.theme);
@@ -2618,14 +3258,19 @@
     // 4. Koi fish
     this._drawKoi(ctx, state, tok, t);
 
-    // 5. Hand-painted ink rocks
+    // 5. Hand-painted ink rocks, jade echo stones, lanterns, bronze chimes & bamboo gates
     this._drawRocks(ctx, state, tok, t);
+    this._drawEchoStones(ctx, state, tok, t);
+    this._drawLanternsAndGates(ctx, state, tok, t);
+    this._drawChimes(ctx, state, tok, t);
 
     // 6. Lotus leaves
     this._drawLotuses(ctx, state, tok, t);
 
-    // 7. Floating crimson & golden lotus petals
+    // 7. Floating crimson & golden lotus petals + hidden scroll fragment + random water events
     this._drawPetals(ctx, state, tok, t);
+    this._drawFragment(ctx, state, tok, t);
+    this._drawRandomEvents(ctx, state, tok, t);
 
     // 8. Harbor lantern & dock
     this._drawHarbor(ctx, state, tok, t);
@@ -2633,8 +3278,9 @@
     // 9. Full boat trail, petal wisps, rock splashes, charge motes
     this._drawExtraStateVFX(ctx, state, tok);
 
-    // 10. Origami paper boat & wake
+    // 10. Origami paper boat(s), wake & Level 1 onboarding hint
     this._drawBoat(ctx, state, tok, t);
+    this._drawOnboardingHint(ctx, state, tok, t);
 
     // 11. Brushwork ripples
     this._drawRipples(ctx, state, tok);
@@ -2642,8 +3288,9 @@
     // 12. Live hold-to-charge ink-bloom indicator
     this._drawChargeIndicator(ctx, state, tok, t);
 
-    // 13. Particles & splashes
+    // 13. Particles, splashes & floating poetic texts
     this._drawParticles(ctx, state, tok);
+    this._drawFloatingTexts(ctx, state, tok);
 
     // 14. Living creatures (dragonflies / fireflies)
     this._drawLivingCreatures(ctx, state, tok, t);

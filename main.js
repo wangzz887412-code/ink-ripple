@@ -44,11 +44,30 @@
   var PoetCompanion = NS.PoetCompanion;
 
   var STORAGE_KEY = 'ink_ripple_progress_v1';
+  var FRAGMENTS_KEY = 'ink_ripple_fragments_v1';
+  var PREFS_KEY = 'ink_ripple_prefs_v1';
   var CHARGE_DURATION_MS = 650;
 
   // DOM references
   var canvas = document.getElementById('game-canvas');
   var levelBar = document.getElementById('level-bar');
+  var levelBrushRail = document.getElementById('level-brush-rail');
+  var levelBrushThumb = document.getElementById('level-brush-thumb');
+  var btnDirectory = document.getElementById('btn-directory');
+  var dirProgressPill = document.getElementById('dir-progress-pill');
+  var directoryModal = document.getElementById('directory-modal');
+  var directorySummary = document.getElementById('directory-summary');
+  var directoryGrid = document.getElementById('directory-grid');
+  var btnDirectoryClose = document.getElementById('btn-directory-close');
+  var btnToggleProgressive = document.getElementById('btn-toggle-progressive');
+  var progressiveLabel = document.getElementById('progressive-label');
+  var replayBar = document.getElementById('replay-bar');
+  var replayStatusText = document.getElementById('replay-status-text');
+  var btnReplayBack = document.getElementById('btn-replay-back');
+  var btnModalReplayTrail = document.getElementById('btn-modal-replay-trail');
+  var tabSeals = document.getElementById('tab-seals');
+  var tabFragments = document.getElementById('tab-fragments');
+  var fragmentsGrid = document.getElementById('fragments-grid');
   var levelNameBadge = document.getElementById('level-name-badge');
   var brandSeal = document.getElementById('brand-seal');
   var themeSwitcher = document.getElementById('theme-switcher');
@@ -96,6 +115,19 @@
   var hintText = document.getElementById('hint-text');
 
   var winModal = document.getElementById('win-modal');
+  var introScreen = document.getElementById('intro-screen');
+  var introGate = document.getElementById('intro-gate');
+  var btnIntroPlay = document.getElementById('btn-intro-play');
+  var introCanvas = document.getElementById('intro-canvas');
+  var introVideo = document.getElementById('intro-video');
+  var introDot1 = document.getElementById('intro-dot-1');
+  var introDot2 = document.getElementById('intro-dot-2');
+  var introDot3 = document.getElementById('intro-dot-3');
+  var btnIntroSkip = document.getElementById('btn-intro-skip');
+  var introAct1 = document.getElementById('intro-act-1');
+  var introAct2 = document.getElementById('intro-act-2');
+  var introAct3 = document.getElementById('intro-act-3');
+  var btnReplayIntro = document.getElementById('btn-replay-intro');
   var winRankSeal = document.getElementById('win-rank-seal');
   var winLevelName = document.getElementById('win-level-name');
   var winTitle = document.getElementById('win-title');
@@ -134,6 +166,8 @@
     : null;
 
   var progress = loadProgress();
+  var collectedFragments = loadFragments();
+  var prefs = loadPrefs();
   var currentMode = 'story'; // 'story' | 'daily' | 'random' | 'endless' | 'editor' | 'custom'
   var currentLevelIdx = 0;
   var currentLevelDef = null;
@@ -150,6 +184,60 @@
   var lastFrameTime = 0;
   var lastEnvKey = '';
   var lastWinComment = '';
+  var lastStruggleMilestone = 0;
+  var tutorialStep = 0; // 0 = inactive, 1 = click behind boat, 2 = collect petal, 3 = sail to harbor
+  var tutorialEndTimer = 0;
+
+  function worldToViewport(wx, wy) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: rect.left + (wx / WORLD_W) * (rect.width || WORLD_W),
+      y: rect.top + (wy / WORLD_H) * (rect.height || WORLD_H)
+    };
+  }
+
+  function clearLevel1Tutorial() {
+    tutorialStep = 0;
+    if (tutorialEndTimer) {
+      window.clearTimeout(tutorialEndTimer);
+      tutorialEndTimer = 0;
+    }
+    if (poet && typeof poet.endGuide === 'function') poet.endGuide();
+  }
+
+  function startLevel1Tutorial() {
+    if (!poet || typeof poet.guideTo !== 'function' || !state || !state.def || state.def.id !== 0 || currentMode !== 'story') {
+      clearLevel1Tutorial();
+      return;
+    }
+    if (introPhase !== 'done') return;
+    tutorialStep = 1;
+    var bx = state.boat ? Math.max(60, state.boat.x - 56) : 90;
+    var by = state.boat ? state.boat.y + 42 : 320;
+    var pt = worldToViewport(bx, by);
+    poet.guideTo(pt.x, pt.y, '第一步：轻点小舟后方水面，荡起微澜推舟前行！', 'tutorial1');
+  }
+
+  function advanceLevel1Tutorial(trigger) {
+    if (!poet || typeof poet.guideTo !== 'function' || !state || !state.def || state.def.id !== 0 || currentMode !== 'story') return;
+    if (tutorialStep === 1 && trigger === 'ripple') {
+      tutorialStep = 2;
+      var p0 = state.petals && state.petals.find(function (p) { return !p.collected; });
+      var pt = worldToViewport(p0 ? p0.x : 315, p0 ? p0.y + 42 : 270);
+      poet.guideTo(pt.x, pt.y, '妙哉！第二步：试着长按水面蓄力，放出清波或惊涛，拾取这朵落花！');
+    } else if (tutorialStep === 2 && trigger === 'petal') {
+      tutorialStep = 3;
+      var h = state.def.harbor || { x: 845, y: 280 };
+      var pt2 = worldToViewport(h.x - 45, h.y + 48);
+      poet.guideTo(pt2.x, pt2.y, '最后一步：收齐剩余落花，引轻舟泊入灯火渡口即算大功告成！');
+      if (tutorialEndTimer) window.clearTimeout(tutorialEndTimer);
+      tutorialEndTimer = window.setTimeout(function () {
+        if (tutorialStep === 3) clearLevel1Tutorial();
+      }, 6000);
+    } else if (trigger === 'win') {
+      clearLevel1Tutorial();
+    }
+  }
 
   function loadProgress() {
     try {
@@ -169,6 +257,290 @@
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (_) {
       // Ignore storage errors
+    }
+  }
+
+  function loadFragments() {
+    try {
+      var raw = window.localStorage.getItem(FRAGMENTS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function saveFragments() {
+    try {
+      window.localStorage.setItem(FRAGMENTS_KEY, JSON.stringify(collectedFragments));
+    } catch (_) {}
+  }
+
+  function loadPrefs() {
+    try {
+      var raw = window.localStorage.getItem(PREFS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return { progressiveUnlock: false };
+  }
+
+  function savePrefs() {
+    try {
+      window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
+
+  function getStoryLevels() {
+    return LEVELS.filter(function (lv) { return !lv.zen; });
+  }
+
+  function isLevelUnlocked(idx) {
+    var lv = LEVELS[idx];
+    if (!lv) return false;
+    if (lv.zen || !prefs.progressiveUnlock || idx === 0) return true;
+    var prev = LEVELS[idx - 1];
+    return Boolean(prev && progress[prev.id] && progress[prev.id].cleared);
+  }
+
+  function countStoryStats() {
+    var stories = getStoryLevels();
+    var cleared = 0;
+    var perfect = 0;
+    var frags = 0;
+    for (var i = 0; i < stories.length; i++) {
+      var lv = stories[i];
+      var rec = progress[lv.id];
+      if (rec && rec.cleared) {
+        cleared++;
+        if (rec.rank === '绝妙') perfect++;
+      }
+      if (lv.fragment && collectedFragments[lv.fragment.id]) frags++;
+    }
+    return { total: stories.length, cleared: cleared, perfect: perfect, frags: frags };
+  }
+
+  function updateDirectorySummaryUI() {
+    var s = countStoryStats();
+    if (dirProgressPill) dirProgressPill.textContent = s.cleared + '/' + s.total;
+    if (directorySummary) {
+      directorySummary.textContent = '已渡 ' + s.cleared + '/' + s.total + ' 卷 · 拾得诗笺 ' + s.frags + '/' + s.total + ' · 绝妙 ' + s.perfect + ' 卷';
+    }
+    if (btnToggleProgressive) {
+      btnToggleProgressive.classList.toggle('active', Boolean(prefs.progressiveUnlock));
+      btnToggleProgressive.setAttribute('aria-pressed', String(Boolean(prefs.progressiveUnlock)));
+    }
+    if (progressiveLabel) {
+      progressiveLabel.textContent = prefs.progressiveUnlock ? '顺序闯关：开' : '顺序闯关：关';
+    }
+  }
+
+  function renderDirectoryModal() {
+    updateDirectorySummaryUI();
+    if (!directoryGrid) return;
+    directoryGrid.innerHTML = '';
+
+    var themeNames = { paper: '晴宣', mist: '烟雨', moon: '月夜' };
+    LEVELS.forEach(function (lv, idx) {
+      var unlocked = isLevelUnlocked(idx);
+      var isCurrent = currentMode === 'story' && idx === currentLevelIdx;
+      var rec = progress[lv.id];
+      var hasFrag = Boolean(lv.fragment && collectedFragments[lv.fragment.id]);
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'dir-card' + (isCurrent ? ' is-current' : '') + (unlocked ? '' : ' is-locked');
+      card.disabled = !unlocked;
+
+      var top = document.createElement('div');
+      top.className = 'dir-card-top';
+      var seal = document.createElement('span');
+      seal.className = 'dir-seal';
+      seal.textContent = unlocked ? (lv.sealText || '渡') : '未启';
+      var tag = document.createElement('span');
+      tag.className = 'dir-mech-tag';
+      tag.textContent = lv.mechanicTag || (lv.zen ? '自由' : '谜题');
+      top.appendChild(seal);
+      top.appendChild(tag);
+
+      var name = document.createElement('div');
+      name.className = 'dir-card-name';
+      name.textContent = lv.shortName || lv.name;
+
+      var meta = document.createElement('div');
+      meta.className = 'dir-card-meta';
+      var leftInfo = document.createElement('span');
+      if (lv.zen) {
+        leftInfo.textContent = '画境/天象自由调';
+      } else if (!unlocked) {
+        leftInfo.textContent = '通关上一卷解锁';
+      } else if (rec && rec.cleared) {
+        leftInfo.textContent = (rec.rank || '已渡') + ' · 最佳 ' + rec.best + ' 波';
+      } else {
+        leftInfo.textContent = (themeNames[lv.defaultTheme] || '晴宣') + ' · 基准 ' + lv.par + ' 波';
+      }
+      meta.appendChild(leftInfo);
+
+      if (lv.fragment) {
+        var fragEl = document.createElement('span');
+        fragEl.className = hasFrag ? 'dir-frag-tag' : '';
+        fragEl.textContent = hasFrag ? '诗笺 ✓' : '诗笺 ·';
+        meta.appendChild(fragEl);
+      }
+
+      card.appendChild(top);
+      card.appendChild(name);
+      card.appendChild(meta);
+
+      card.addEventListener('click', function () {
+        if (!unlocked) return;
+        if (sound && typeof sound.ensure === 'function') sound.ensure();
+        closeDirectoryModal();
+        loadLevel(idx, false);
+      });
+
+      directoryGrid.appendChild(card);
+    });
+  }
+
+  function openDirectoryModal() {
+    renderDirectoryModal();
+    if (directoryModal) {
+      directoryModal.classList.add('open');
+      directoryModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeDirectoryModal() {
+    if (directoryModal) {
+      directoryModal.classList.remove('open');
+      directoryModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function renderFragmentsJournal() {
+    if (!fragmentsGrid) return;
+    fragmentsGrid.innerHTML = '';
+    var stories = getStoryLevels();
+    stories.forEach(function (lv) {
+      if (!lv.fragment) return;
+      var fr = lv.fragment;
+      var unlocked = Boolean(collectedFragments[fr.id]);
+      var item = document.createElement('div');
+      item.className = 'frag-card' + (unlocked ? ' unlocked' : '');
+
+      var head = document.createElement('div');
+      head.className = 'frag-head';
+      var title = document.createElement('span');
+      title.className = 'frag-title';
+      title.textContent = unlocked ? fr.title : '未拾残页';
+      var lvlTag = document.createElement('span');
+      lvlTag.className = 'frag-lvl';
+      lvlTag.textContent = lv.shortName;
+      head.appendChild(title);
+      head.appendChild(lvlTag);
+
+      var verse = document.createElement('p');
+      verse.className = 'frag-verse';
+      verse.textContent = unlocked ? ('「' + fr.verse + '」') : ('藏于「' + lv.shortName + '」偏僻水域，待轻舟寻访。');
+
+      item.appendChild(head);
+      item.appendChild(verse);
+      fragmentsGrid.appendChild(item);
+    });
+  }
+
+  function switchCollectionTab(which) {
+    var showFrags = which === 'fragments';
+    if (tabSeals) {
+      tabSeals.classList.toggle('active', !showFrags);
+      tabSeals.setAttribute('aria-selected', String(!showFrags));
+    }
+    if (tabFragments) {
+      tabFragments.classList.toggle('active', showFrags);
+      tabFragments.setAttribute('aria-selected', String(showFrags));
+    }
+    if (sealsGrid) sealsGrid.classList.toggle('is-hidden', showFrags);
+    if (fragmentsGrid) fragmentsGrid.classList.toggle('is-hidden', !showFrags);
+    if (showFrags) renderFragmentsJournal();
+  }
+
+  function stopInkReplay(reopenWin) {
+    if (state && state.replay) {
+      state.replay.active = false;
+      state.replay = null;
+    }
+    if (replayBar) replayBar.classList.add('is-hidden');
+    if (reopenWin && winModal && state && state.won) {
+      winModal.classList.add('open');
+      winModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function startInkReplay() {
+    if (!state || !state.boat || !state.boat.fullTrail || state.boat.fullTrail.length < 2) {
+      showToast('本局航迹过短，暂无回放');
+      return;
+    }
+    closeWinModal();
+    var t1 = state.boat.fullTrail.slice();
+    var t2 = (state.twinBoat && state.twinBoat.fullTrail) ? state.twinBoat.fullTrail.slice() : null;
+    state.replay = {
+      active: true,
+      trail: t1,
+      twinTrail: t2,
+      cursor: 1,
+      twinCursor: 1,
+      accum: 0,
+      finished: false,
+      ghostBoat: { x: t1[0].x, y: t1[0].y, angle: state.def && state.def.start ? (state.def.start.angle || 0) : 0 },
+      ghostTwin: t2 && t2.length ? { x: t2[0].x, y: t2[0].y, angle: state.def && state.def.twinStart ? (state.def.twinStart.angle || 0) : 0 } : null
+    };
+    if (replayStatusText) replayStatusText.textContent = '墨迹重绘中（2×）…';
+    if (replayBar) replayBar.classList.remove('is-hidden');
+  }
+
+  function stepInkReplay(dt) {
+    if (!state || !state.replay || !state.replay.active || state.replay.finished) return;
+    var rp = state.replay;
+    rp.accum += dt * 42; // smooth 2x playback speed
+    var steps = Math.floor(rp.accum);
+    if (steps <= 0) return;
+    rp.accum -= steps;
+
+    rp.cursor = Math.min(rp.trail.length, rp.cursor + steps);
+    var pt = rp.trail[Math.max(0, rp.cursor - 1)];
+    var prev = rp.trail[Math.max(0, rp.cursor - 2)];
+    if (pt && rp.ghostBoat) {
+      rp.ghostBoat.x = pt.x;
+      rp.ghostBoat.y = pt.y;
+      if (prev && (pt.x !== prev.x || pt.y !== prev.y)) {
+        rp.ghostBoat.angle = Math.atan2(pt.y - prev.y, pt.x - prev.x);
+      }
+    }
+
+    if (rp.twinTrail && rp.twinTrail.length && rp.ghostTwin) {
+      rp.twinCursor = Math.min(rp.twinTrail.length, rp.twinCursor + steps);
+      var pt2 = rp.twinTrail[Math.max(0, rp.twinCursor - 1)];
+      var prev2 = rp.twinTrail[Math.max(0, rp.twinCursor - 2)];
+      if (pt2) {
+        rp.ghostTwin.x = pt2.x;
+        rp.ghostTwin.y = pt2.y;
+        if (prev2 && (pt2.x !== prev2.x || pt2.y !== prev2.y)) {
+          rp.ghostTwin.angle = Math.atan2(pt2.y - prev2.y, pt2.x - prev2.x);
+        }
+      }
+    }
+
+    var done1 = rp.cursor >= rp.trail.length;
+    var done2 = !rp.twinTrail || rp.twinCursor >= rp.twinTrail.length;
+    if (done1 && done2) {
+      rp.finished = true;
+      if (replayStatusText) replayStatusText.textContent = '墨迹重绘完成 · 可点「存画」收藏';
+      showToast('墨迹重绘完成！');
     }
   }
 
@@ -245,7 +617,33 @@
     btnAutoWeather.setAttribute('aria-pressed', String(autoWeatherEnabled));
   }
 
+  function isFreeEnvMode() {
+    return Boolean((state && state.zen) || currentMode === 'editor');
+  }
+
+  function syncEnvLockUI() {
+    var allowed = isFreeEnvMode();
+    if (envDrawer) {
+      envDrawer.classList.toggle('is-locked', !allowed);
+    }
+    var containers = [themeSwitcher, weatherSwitcher];
+    for (var c = 0; c < containers.length; c++) {
+      if (!containers[c]) continue;
+      var btns = containers[c].querySelectorAll('.seg-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].disabled = !allowed;
+      }
+    }
+    if (btnAutoWeather) {
+      btnAutoWeather.disabled = !allowed;
+    }
+  }
+
   function toggleAutoWeather() {
+    if (!isFreeEnvMode()) {
+      showToast('主线与挑战关卡使用内置天象，进入「禅·自由戏水」可自由调节');
+      return;
+    }
     autoWeatherEnabled = !autoWeatherEnabled;
     if (state) {
       state.autoWeather = autoWeatherEnabled;
@@ -275,6 +673,10 @@
         btn.dataset.value = t.id;
         btn.textContent = t.label;
         btn.addEventListener('click', function () {
+          if (!isFreeEnvMode()) {
+            showToast('本关画境为内置设定，进入「禅·自由戏水」可自由切换');
+            return;
+          }
           if (sound && typeof sound.ensure === 'function') sound.ensure();
           applyTheme(t.id, true);
         });
@@ -291,6 +693,10 @@
         btn.dataset.value = w.id;
         btn.textContent = w.label;
         btn.addEventListener('click', function () {
+          if (!isFreeEnvMode()) {
+            showToast('本关天象为内置设定，进入「禅·自由戏水」可自由切换');
+            return;
+          }
           if (sound && typeof sound.ensure === 'function') sound.ensure();
           applyWeather(w.id, true, false);
         });
@@ -336,18 +742,24 @@
   }
 
   function buildLevelBar() {
+    updateDirectorySummaryUI();
     if (!levelBar) return;
     levelBar.innerHTML = '';
     LEVELS.forEach(function (lvl, idx) {
       var isAct = currentMode === 'story' && idx === currentLevelIdx;
+      var unlocked = isLevelUnlocked(idx);
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'level-btn' + (isAct ? ' active' : '');
+      btn.className = 'level-btn' + (isAct ? ' active' : '') + (unlocked ? '' : ' is-locked');
       btn.dataset.index = String(idx);
-      btn.title = lvl.name + '（快捷键 ' + (idx + 1) + '）';
+      btn.title = unlocked ? (lvl.name + (idx < 9 ? '（快捷键 ' + (idx + 1) + '）' : '')) : '通关上一卷后解锁';
 
       var rec = progress[lvl.id];
-      if (rec && rec.cleared) {
+      if (!unlocked) {
+        var lockSpan = document.createElement('span');
+        lockSpan.textContent = '🔒 ';
+        btn.appendChild(lockSpan);
+      } else if (rec && rec.cleared) {
         var dot = document.createElement('span');
         dot.className = 'level-dot';
         dot.setAttribute('aria-label', '已通关');
@@ -366,6 +778,10 @@
       }
 
       btn.addEventListener('click', function () {
+        if (!unlocked) {
+          showToast('当前为顺序闯关模式，请先通关上一卷（或到画卷目录解锁全卷）');
+          return;
+        }
         if (sound && typeof sound.ensure === 'function') sound.ensure();
         loadLevel(idx, false);
       });
@@ -384,7 +800,8 @@
     }
     sealCountEl.textContent = count + '/' + all.length;
     if (sealsModalSub) {
-      sealsModalSub.textContent = '已获 ' + count + ' / ' + all.length + ' 方雅印';
+      var fs = countStoryStats();
+      sealsModalSub.textContent = '已获 ' + count + ' / ' + all.length + ' 方雅印 · 残页诗笺 ' + fs.frags + ' / ' + fs.total;
     }
   }
 
@@ -629,17 +1046,24 @@
     currentMode = mode;
     currentLevelDef = def;
 
+    stopInkReplay(false);
     closeWinModal();
     activePointerId = null;
+    lastStruggleMilestone = 0;
 
-    var targetTheme = keepTheme ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
+    var isFree = Boolean(def.zen || mode === 'editor');
+    var targetTheme = (isFree && keepTheme) ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
+    var targetWeather = def.defaultWeather || 'calm';
 
-    // No weather override: Physics picks a random weather from the 6 dynamic weathers
+    // Non-Zen levels lock to built-in level theme & weather; Zen free mode allows full customization
     state = mode === 'endless' && typeof Physics.createEndlessState === 'function'
-      ? Physics.createEndlessState()
-      : Physics.createLevelState(def);
-    state.autoWeather = autoWeatherEnabled;
+      ? Physics.createEndlessState(targetWeather)
+      : Physics.createLevelState(def, isFree ? currentWeather : targetWeather);
+    state.autoWeather = isFree ? autoWeatherEnabled : false;
     state.charge = null;
+    if (state.fragment && collectedFragments[state.fragment.id]) {
+      state.fragment.collected = true;
+    }
     currentWeather = state.weather || 'calm';
 
     if (levelNameBadge) levelNameBadge.textContent = def.name || '';
@@ -663,10 +1087,16 @@
     applyTheme(targetTheme, false);
     applyWeather(currentWeather, false, true);
     syncAutoWeatherButton();
+    syncEnvLockUI();
     updateModeButtons();
     buildLevelBar();
     updateHud();
     triggerSceneTransition();
+    if (def.id === 0 && mode === 'story' && introPhase === 'done') {
+      window.setTimeout(startLevel1Tutorial, 350);
+    } else {
+      clearLevel1Tutorial();
+    }
   }
 
   function loadLevel(index, keepTheme) {
@@ -808,6 +1238,7 @@
     isMuted = !isMuted;
     if (sound && typeof sound.ensure === 'function') sound.ensure();
     if (sound && typeof sound.setMuted === 'function') sound.setMuted(isMuted);
+    if (poet && typeof poet.setMuted === 'function') poet.setMuted(isMuted);
     if (btnMute) {
       btnMute.classList.toggle('is-muted', isMuted);
       btnMute.setAttribute('aria-pressed', String(isMuted));
@@ -901,6 +1332,17 @@
       sound.playRipple(x / WORLD_W, y / WORLD_H, power, surface, Boolean(state.zen));
     }
 
+    advanceLevel1Tutorial('ripple');
+
+    // Subtle poetic teasing when player uses many ripples above par without finishing
+    if (poet && typeof poet.react === 'function' && state && !state.zen && !state.endless && !state.won && state.def && state.def.par > 0) {
+      var over = (state.rippleCount || 0) - state.def.par;
+      if ((over === 3 || over === 6 || over === 10) && over > lastStruggleMilestone) {
+        lastStruggleMilestone = over;
+        poet.react('struggle', { over: over, ripples: state.rippleCount, par: state.def.par });
+      }
+    }
+
     runAchievementCheck();
     updateHud();
   }
@@ -933,12 +1375,34 @@
   if (btnSeals) {
     btnSeals.addEventListener('click', function () {
       renderSealsModal();
+      renderFragmentsJournal();
+      switchCollectionTab('seals');
       if (sealsModal) {
         sealsModal.classList.add('open');
         sealsModal.setAttribute('aria-hidden', 'false');
       }
     });
   }
+  if (tabSeals) tabSeals.addEventListener('click', function () { switchCollectionTab('seals'); });
+  if (tabFragments) tabFragments.addEventListener('click', function () { switchCollectionTab('fragments'); });
+  if (btnDirectory) btnDirectory.addEventListener('click', openDirectoryModal);
+  if (btnDirectoryClose) btnDirectoryClose.addEventListener('click', closeDirectoryModal);
+  if (directoryModal) {
+    directoryModal.addEventListener('click', function (ev) {
+      if (ev.target === directoryModal) closeDirectoryModal();
+    });
+  }
+  if (btnToggleProgressive) {
+    btnToggleProgressive.addEventListener('click', function () {
+      prefs.progressiveUnlock = !prefs.progressiveUnlock;
+      savePrefs();
+      renderDirectoryModal();
+      buildLevelBar();
+      showToast(prefs.progressiveUnlock ? '已开启顺序闯关模式' : '已解锁全部画卷，自由选关');
+    });
+  }
+  if (btnModalReplayTrail) btnModalReplayTrail.addEventListener('click', startInkReplay);
+  if (btnReplayBack) btnReplayBack.addEventListener('click', function () { stopInkReplay(true); });
   if (btnSealsClose) {
     btnSealsClose.addEventListener('click', function () {
       if (sealsModal) {
@@ -1044,11 +1508,380 @@
     });
   }
 
+  var introPhase = 'waiting'; // 'waiting' | 'playing' | 'unrolling' | 'done'
+  var introStartMs = 0;
+  var introRafId = 0;
+  var introUnrollTimer = 0;
+  var introLastAct = 0;
+  var INTRO_DURATION_MS = 9200;
+
+  function resizeIntroCanvas() {
+    if (!introCanvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(320, window.innerWidth || 960);
+    var h = Math.max(240, window.innerHeight || 560);
+    if (introCanvas.width !== Math.round(w * dpr) || introCanvas.height !== Math.round(h * dpr)) {
+      introCanvas.width = Math.round(w * dpr);
+      introCanvas.height = Math.round(h * dpr);
+    }
+  }
+
+  function setIntroAct(actIndex) {
+    if (introAct1) introAct1.classList.toggle('is-active', actIndex === 1);
+    if (introAct2) introAct2.classList.toggle('is-active', actIndex === 2);
+    if (introAct3) introAct3.classList.toggle('is-active', actIndex === 3);
+    if (introDot1) introDot1.classList.toggle('is-active', actIndex === 1);
+    if (introDot2) introDot2.classList.toggle('is-active', actIndex === 2);
+    if (introDot3) introDot3.classList.toggle('is-active', actIndex === 3);
+
+    if (actIndex !== introLastAct && actIndex > 0) {
+      introLastAct = actIndex;
+      if (sound && typeof sound.ensure === 'function') {
+        sound.ensure();
+        if (actIndex === 1 && typeof sound.playRipple === 'function') {
+          sound.playRipple(0.5, 0.5, 0.35, 'water', false);
+        } else if (actIndex === 2 && typeof sound.playEchoResonate === 'function') {
+          sound.playEchoResonate(0.55, 0.5);
+        } else if (actIndex === 3 && typeof sound.playLanternLit === 'function') {
+          sound.playLanternLit();
+        }
+      }
+    }
+  }
+
+  function renderIntroFrame(elapsedMs, isIdle) {
+    if (!introCanvas) return;
+    resizeIntroCanvas();
+    var ctx = introCanvas.getContext('2d');
+    if (!ctx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = introCanvas.width / dpr;
+    var H = introCanvas.height / dpr;
+    var t = Math.max(0, elapsedMs) / 1000;
+    var prog = isIdle ? 0 : Math.min(1, Math.max(0, elapsedMs) / INTRO_DURATION_MS);
+
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Warm full-viewport Xuan paper base
+    var bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#f5eedf');
+    bg.addColorStop(0.55, '#ede2cb');
+    bg.addColorStop(1, '#e1d3b5');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Distant layered Song celadon mountains
+    var mAlpha = isIdle ? 0.14 : Math.min(0.24, 0.1 + t * 0.06);
+    ctx.fillStyle = 'rgba(68, 102, 100, ' + mAlpha.toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.moveTo(0, H * 0.38);
+    ctx.quadraticCurveTo(W * 0.2, H * 0.16, W * 0.42, H * 0.30);
+    ctx.quadraticCurveTo(W * 0.66, H * 0.13, W * 0.86, H * 0.28);
+    ctx.quadraticCurveTo(W * 0.94, H * 0.24, W, H * 0.32);
+    ctx.lineTo(W, H * 0.48);
+    ctx.lineTo(0, H * 0.48);
+    ctx.closePath();
+    ctx.fill();
+
+    // Soft drifting mist bands
+    for (var m = 0; m < 3; m++) {
+      var mx = ((t * (14 + m * 5) + m * W * 0.38) % (W + 360)) - 180;
+      var my = H * (0.28 + m * 0.22) + Math.sin(t * 0.6 + m) * 14;
+      var mg = ctx.createRadialGradient(mx, my, 10, mx, my, 220);
+      mg.addColorStop(0, 'rgba(255, 252, 244, 0.26)');
+      mg.addColorStop(1, 'rgba(255, 252, 244, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(mx, my, 220, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Concentric ink-drop ripples
+    var cx = W * 0.5;
+    var cy = H * 0.54;
+    var maxRad = Math.min(W, H) * 0.55;
+    for (var i = 0; i < 4; i++) {
+      var rpT = isIdle ? (t * 0.45 + i * 1.4) : (t - i * 0.82);
+      if (rpT <= 0) continue;
+      var rad = (rpT * 88) % maxRad;
+      var alpha = Math.max(0, (1 - rad / maxRad) * (isIdle ? 0.16 : 0.36));
+      ctx.strokeStyle = i === 2
+        ? 'rgba(46, 138, 130, ' + alpha.toFixed(3) + ')'
+        : 'rgba(38, 42, 46, ' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 2.2 * (1 - rad / (maxRad * 1.15));
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (!isIdle) {
+      // Act 1 ink bloom at center
+      if (t < 3.4) {
+        var bloomR = Math.max(2, Math.min(30, t * 16));
+        var bloomA = Math.max(0, 0.48 * (1 - t / 3.4));
+        var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, bloomR * 2.6);
+        g.addColorStop(0, 'rgba(32, 36, 40, ' + bloomA.toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(32, 36, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, bloomR * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Act 2+: Origami paper boat gliding across the viewport
+      if (t > 2.2) {
+        var bt = Math.min(1, (t - 2.2) / 6.0);
+        var bx = W * 0.12 + bt * W * 0.74;
+        var by = H * 0.68 + Math.sin(t * 2.2) * 16;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(Math.cos(t * 2.2) * 0.08);
+        ctx.fillStyle = '#fcf8ee';
+        ctx.strokeStyle = 'rgba(44, 40, 34, 0.68)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(30, 0);
+        ctx.lineTo(10, 14);
+        ctx.lineTo(-20, 11);
+        ctx.lineTo(-26, 0);
+        ctx.lineTo(-20, -11);
+        ctx.lineTo(10, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Act 3 warm harbor lantern glow on right
+      if (t > 5.8) {
+        var la = Math.min(1, (t - 5.8) / 1.8);
+        var lg = ctx.createRadialGradient(W * 0.82, H * 0.52, 6, W * 0.82, H * 0.52, 200);
+        lg.addColorStop(0, 'rgba(246, 178, 72, ' + (0.36 * la).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(246, 178, 72, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(W * 0.82, H * 0.52, 200, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Drifting crimson blossom petals
+    var petalCount = isIdle ? 8 : 16;
+    for (var p = 0; p < petalCount; p++) {
+      var px = ((p * 113 + t * (26 + (p % 3) * 12)) % (W + 40)) - 20;
+      var py = ((p * 79 + t * (15 + (p % 4) * 6) + Math.sin(t * 1.6 + p) * 18) % (H + 20)) - 10;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(t * 1.3 + p);
+      ctx.fillStyle = p % 3 === 0 ? 'rgba(222, 118, 108, 0.52)' : 'rgba(194, 65, 52, 0.56)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.4, 2.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  var introUsingVideo = false;
+
+  function unrollIntoGame() {
+    if (introPhase === 'unrolling' || introPhase === 'done') return;
+    introPhase = 'unrolling';
+    introUsingVideo = false;
+    if (introVideo) {
+      try { introVideo.pause(); } catch (_) {}
+    }
+    if (introRafId) {
+      window.cancelAnimationFrame(introRafId);
+      introRafId = 0;
+    }
+    setIntroAct(0);
+    if (sound && typeof sound.playGateOpen === 'function') {
+      sound.playGateOpen();
+    }
+    if (introScreen) {
+      introScreen.classList.remove('is-waiting', 'is-playing', 'has-video');
+      introScreen.classList.add('is-unrolling');
+    }
+    triggerSceneTransition();
+    if (introUnrollTimer) window.clearTimeout(introUnrollTimer);
+    introUnrollTimer = window.setTimeout(function () {
+      introPhase = 'done';
+      if (introScreen) {
+        introScreen.classList.remove('is-unrolling');
+        introScreen.classList.add('is-done');
+        introScreen.setAttribute('aria-hidden', 'true');
+      }
+      document.body.classList.remove('intro-active');
+      if (state && state.def && state.def.id === 0 && currentMode === 'story') {
+        window.setTimeout(startLevel1Tutorial, 400);
+      }
+    }, 1160);
+  }
+
+  function beginIntroPlayback() {
+    if (introPhase !== 'waiting') return;
+    introPhase = 'playing';
+    introLastAct = 0;
+    introStartMs = performance.now();
+    if (sound && typeof sound.ensure === 'function') sound.ensure();
+    if (introScreen) {
+      introScreen.classList.remove('is-waiting', 'is-unrolling', 'is-done');
+      introScreen.classList.add('is-playing');
+    }
+    setIntroAct(1);
+
+    // Prefer the real Song-painting intro video; seamlessly fall back to Canvas if unavailable
+    if (introVideo) {
+      introUsingVideo = false;
+      try {
+        introVideo.currentTime = 0;
+        introVideo.muted = Boolean(isMuted);
+        var playPromise = introVideo.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(function () {
+            if (introPhase === 'playing') {
+              introUsingVideo = true;
+              if (introScreen) introScreen.classList.add('has-video');
+            }
+          }).catch(function () {
+            introUsingVideo = false;
+            if (introScreen) introScreen.classList.remove('has-video');
+          });
+        } else {
+          introUsingVideo = true;
+          if (introScreen) introScreen.classList.add('has-video');
+        }
+      } catch (_) {
+        introUsingVideo = false;
+      }
+    }
+  }
+
+  if (introVideo) {
+    introVideo.addEventListener('ended', function () {
+      if (introPhase === 'playing') {
+        unrollIntoGame();
+      }
+    });
+    introVideo.addEventListener('error', function () {
+      introUsingVideo = false;
+      if (introScreen) introScreen.classList.remove('has-video');
+    });
+  }
+
+  function openIntroScreen(autoPlay) {
+    if (!introScreen) {
+      introPhase = 'done';
+      document.body.classList.remove('intro-active');
+      return;
+    }
+    if (introUnrollTimer) {
+      window.clearTimeout(introUnrollTimer);
+      introUnrollTimer = 0;
+    }
+    if (introRafId) {
+      window.cancelAnimationFrame(introRafId);
+      introRafId = 0;
+    }
+    introPhase = 'waiting';
+    introLastAct = 0;
+    introStartMs = performance.now();
+    document.body.classList.add('intro-active');
+    introScreen.classList.remove('is-playing', 'is-unrolling', 'is-done');
+    introScreen.classList.add('is-waiting');
+    introScreen.setAttribute('aria-hidden', 'false');
+    setIntroAct(0);
+
+    if (autoPlay) {
+      beginIntroPlayback();
+    }
+
+    function stepIntro(nowMs) {
+      if (introPhase === 'unrolling' || introPhase === 'done') return;
+      var elapsed = Math.max(0, nowMs - introStartMs);
+      if (introPhase === 'waiting') {
+        renderIntroFrame(elapsed, true);
+      } else if (introPhase === 'playing') {
+        if (introUsingVideo && introVideo && introVideo.duration && isFinite(introVideo.duration)) {
+          var vt = introVideo.currentTime || 0;
+          var vd = introVideo.duration || 8;
+          if (vt < vd * 0.34) setIntroAct(1);
+          else if (vt < vd * 0.72) setIntroAct(2);
+          else setIntroAct(3);
+        } else {
+          if (elapsed < 3000) setIntroAct(1);
+          else if (elapsed < 6400) setIntroAct(2);
+          else setIntroAct(3);
+
+          renderIntroFrame(elapsed, false);
+
+          if (elapsed >= INTRO_DURATION_MS) {
+            unrollIntoGame();
+            return;
+          }
+        }
+      }
+      introRafId = window.requestAnimationFrame(stepIntro);
+    }
+
+    introRafId = window.requestAnimationFrame(stepIntro);
+  }
+
+  if (btnIntroPlay) {
+    btnIntroPlay.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      beginIntroPlayback();
+    });
+  }
+  if (btnIntroSkip) {
+    btnIntroSkip.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (sound && typeof sound.ensure === 'function') sound.ensure();
+      unrollIntoGame();
+    });
+  }
+  if (btnReplayIntro) {
+    btnReplayIntro.addEventListener('click', function () {
+      openIntroScreen(false);
+    });
+  }
+
   // Keyboard shortcuts
   window.addEventListener('keydown', function (ev) {
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     var key = ev.key;
+    if (introPhase === 'waiting') {
+      if (key === 'Enter' || key === ' ') {
+        ev.preventDefault();
+        beginIntroPlayback();
+      } else if (key === 'Escape') {
+        ev.preventDefault();
+        unrollIntoGame();
+      }
+      return;
+    }
+    if (introPhase === 'playing') {
+      if (key === 'Enter' || key === ' ' || key === 'Escape') {
+        ev.preventDefault();
+        unrollIntoGame();
+      }
+      return;
+    }
+    if (introPhase === 'unrolling') return;
+    if (key === 'Escape' && state && state.replay && state.replay.active) {
+      ev.preventDefault();
+      stopInkReplay(true);
+      return;
+    }
+    if (key === 'Escape' && directoryModal && directoryModal.classList.contains('open')) {
+      ev.preventDefault();
+      closeDirectoryModal();
+      return;
+    }
     if (key === 'r' || key === 'R') {
       ev.preventDefault();
       if (currentMode === 'endless') startEndlessMode(true);
@@ -1061,10 +1894,13 @@
       toggleMute();
     } else if (key >= '1' && key <= '9') {
       var idx = parseInt(key, 10) - 1;
-      if (idx >= 0 && idx < LEVELS.length) {
+      if (idx >= 0 && idx < LEVELS.length && isLevelUnlocked(idx)) {
         ev.preventDefault();
         loadLevel(idx, false);
       }
+    } else if (key === '0' && LEVELS.length >= 1) {
+      ev.preventDefault();
+      loadLevel(LEVELS.length - 1, false);
     }
   });
 
@@ -1074,8 +1910,24 @@
       if (sound && typeof sound.playPetal === 'function') {
         sound.playPetal(Math.max(0, (collectedCount || 1) - 1));
       }
+      advanceLevel1Tutorial('petal');
       runAchievementCheck();
       updateHud();
+    },
+    onRandomEvent: function (kind) {
+      var msgs = {
+        bonusLotus: '奇遇 · 金莲浮波！拾之可减一步涟漪',
+        rogueWave: '奇遇 · 水面忽起无主清波',
+        koiGift: '奇遇 · 锦鲤嬉水轻推落花',
+        inkButterfly: '奇遇 · 朱砂墨蝶引路'
+      };
+      if (msgs[kind]) showToast(msgs[kind]);
+      if (kind === 'bonusLotus' && sound && typeof sound.playFragmentCollect === 'function') {
+        sound.playFragmentCollect();
+      }
+      if (poet && typeof poet.react === 'function' && kind === 'bonusLotus') {
+        poet.react('golden', {});
+      }
     },
     onGoldenPetal: function () {
       if (sound && typeof sound.playGoldenPetal === 'function') {
@@ -1102,6 +1954,45 @@
         sound.playRockHit(strength);
       }
     },
+    onEchoResonate: function (x, y, charge) {
+      if (sound && typeof sound.playEchoResonate === 'function') {
+        sound.playEchoResonate((x || WORLD_W * 0.5) / WORLD_W, charge || 0);
+      }
+    },
+    onLanternLit: function () {
+      if (sound && typeof sound.playLanternLit === 'function') {
+        sound.playLanternLit();
+      }
+      showToast('引路石灯已点亮');
+    },
+    onGateOpen: function () {
+      if (sound && typeof sound.playGateOpen === 'function') {
+        sound.playGateOpen();
+      }
+      showToast('墨竹闸门已开，轻舟可渡！', true);
+    },
+    onChimeStrike: function (chime, isCorrect) {
+      if (sound && typeof sound.playChimeStrike === 'function') {
+        sound.playChimeStrike(chime && chime.order, isCorrect, ((chime && chime.x) || WORLD_W * 0.5) / WORLD_W);
+      }
+      if (isCorrect) {
+        showToast('编钟鸣响 · ' + (chime && chime.label ? chime.label : '') + '音准');
+      } else {
+        showToast('音序未合，请依「宫→商→角」重鸣');
+      }
+    },
+    onFragmentCollect: function (frag) {
+      if (frag && frag.id) {
+        collectedFragments[frag.id] = true;
+        saveFragments();
+        updateSealCountUI();
+        updateDirectorySummaryUI();
+      }
+      if (sound && typeof sound.playFragmentCollect === 'function') {
+        sound.playFragmentCollect();
+      }
+      showToast('拾得残页诗笺 · 「' + (frag ? frag.title : '') + '」', true);
+    },
     onKoiBoatHit: function (strength) {
       if (sound && typeof sound.playKoiBoatHit === 'function') {
         sound.playKoiBoatHit(strength);
@@ -1119,6 +2010,7 @@
       showToast('尚有落花未拾，请先收齐水面落花再泊岸');
     },
     onWin: function () {
+      advanceLevel1Tutorial('win');
       if (sound && typeof sound.playWin === 'function') {
         sound.playWin();
       }
@@ -1150,7 +2042,9 @@
         state.charge.power = Math.min(1, Math.max(0, (nowMs - state.charge.startTime) / CHARGE_DURATION_MS));
       }
 
-      if (currentMode !== 'editor') {
+      if (state.replay && state.replay.active) {
+        stepInkReplay(dt);
+      } else if (currentMode !== 'editor') {
         Physics.step(state, dt, stepCallbacks);
       }
 
@@ -1167,11 +2061,86 @@
     window.requestAnimationFrame(tick);
   }
 
+  // Interactive Calligraphy Ink-Brush Horizontal Scrollbar + Wheel Scroll for Level Bar
+  function syncLevelBrush() {
+    if (!levelBar || !levelBrushRail || !levelBrushThumb) return;
+    var maxScroll = levelBar.scrollWidth - levelBar.clientWidth;
+    if (maxScroll <= 4) {
+      levelBrushRail.classList.add('is-hidden');
+      return;
+    }
+    levelBrushRail.classList.remove('is-hidden');
+    var railW = levelBrushRail.clientWidth || 1;
+    var thumbW = levelBrushThumb.offsetWidth || 116;
+    var travel = Math.max(0, railW - thumbW);
+    var ratio = Math.max(0, Math.min(1, levelBar.scrollLeft / maxScroll));
+    levelBrushThumb.style.transform = 'translateX(' + (ratio * travel).toFixed(1) + 'px)';
+  }
+
+  if (levelBar) {
+    levelBar.addEventListener('scroll', syncLevelBrush, { passive: true });
+    levelBar.addEventListener('wheel', function (ev) {
+      var maxScroll = levelBar.scrollWidth - levelBar.clientWidth;
+      if (maxScroll <= 4) return;
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        levelBar.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
+  }
+
+  if (levelBrushRail && levelBrushThumb && levelBar) {
+    var brushDragging = false;
+    var brushStartX = 0;
+    var brushStartScroll = 0;
+
+    function scrollToRailClientX(clientX) {
+      var rect = levelBrushRail.getBoundingClientRect();
+      var thumbW = levelBrushThumb.offsetWidth || 116;
+      var travel = Math.max(1, rect.width - thumbW);
+      var pos = Math.max(0, Math.min(travel, clientX - rect.left - thumbW * 0.5));
+      var maxScroll = Math.max(0, levelBar.scrollWidth - levelBar.clientWidth);
+      levelBar.scrollLeft = (pos / travel) * maxScroll;
+      syncLevelBrush();
+    }
+
+    levelBrushThumb.addEventListener('pointerdown', function (ev) {
+      ev.stopPropagation();
+      brushDragging = true;
+      brushStartX = ev.clientX;
+      brushStartScroll = levelBar.scrollLeft;
+      try { levelBrushThumb.setPointerCapture(ev.pointerId); } catch (_) {}
+    });
+
+    levelBrushThumb.addEventListener('pointermove', function (ev) {
+      if (!brushDragging) return;
+      var rect = levelBrushRail.getBoundingClientRect();
+      var thumbW = levelBrushThumb.offsetWidth || 116;
+      var travel = Math.max(1, rect.width - thumbW);
+      var maxScroll = Math.max(0, levelBar.scrollWidth - levelBar.clientWidth);
+      var dx = ev.clientX - brushStartX;
+      levelBar.scrollLeft = Math.max(0, Math.min(maxScroll, brushStartScroll + (dx / travel) * maxScroll));
+      syncLevelBrush();
+    });
+
+    function endBrushDrag() { brushDragging = false; }
+    levelBrushThumb.addEventListener('pointerup', endBrushDrag);
+    levelBrushThumb.addEventListener('pointercancel', endBrushDrag);
+
+    levelBrushRail.addEventListener('pointerdown', function (ev) {
+      scrollToRailClientX(ev.clientX);
+    });
+
+    window.addEventListener('resize', syncLevelBrush, { passive: true });
+  }
+
   // Initialize
   buildSwitchers();
   buildEditorToolbar();
   updateSealCountUI();
   loadLevel(0, false);
+  openIntroScreen(false);
+  window.setTimeout(syncLevelBrush, 60);
 
   window.requestAnimationFrame(tick);
 })();
