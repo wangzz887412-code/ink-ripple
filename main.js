@@ -44,11 +44,28 @@
   var PoetCompanion = NS.PoetCompanion;
 
   var STORAGE_KEY = 'ink_ripple_progress_v1';
+  var FRAGMENTS_KEY = 'ink_ripple_fragments_v1';
+  var PREFS_KEY = 'ink_ripple_prefs_v1';
   var CHARGE_DURATION_MS = 650;
 
   // DOM references
   var canvas = document.getElementById('game-canvas');
   var levelBar = document.getElementById('level-bar');
+  var btnDirectory = document.getElementById('btn-directory');
+  var dirProgressPill = document.getElementById('dir-progress-pill');
+  var directoryModal = document.getElementById('directory-modal');
+  var directorySummary = document.getElementById('directory-summary');
+  var directoryGrid = document.getElementById('directory-grid');
+  var btnDirectoryClose = document.getElementById('btn-directory-close');
+  var btnToggleProgressive = document.getElementById('btn-toggle-progressive');
+  var progressiveLabel = document.getElementById('progressive-label');
+  var replayBar = document.getElementById('replay-bar');
+  var replayStatusText = document.getElementById('replay-status-text');
+  var btnReplayBack = document.getElementById('btn-replay-back');
+  var btnModalReplayTrail = document.getElementById('btn-modal-replay-trail');
+  var tabSeals = document.getElementById('tab-seals');
+  var tabFragments = document.getElementById('tab-fragments');
+  var fragmentsGrid = document.getElementById('fragments-grid');
   var levelNameBadge = document.getElementById('level-name-badge');
   var brandSeal = document.getElementById('brand-seal');
   var themeSwitcher = document.getElementById('theme-switcher');
@@ -144,6 +161,8 @@
     : null;
 
   var progress = loadProgress();
+  var collectedFragments = loadFragments();
+  var prefs = loadPrefs();
   var currentMode = 'story'; // 'story' | 'daily' | 'random' | 'endless' | 'editor' | 'custom'
   var currentLevelIdx = 0;
   var currentLevelDef = null;
@@ -179,6 +198,290 @@
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     } catch (_) {
       // Ignore storage errors
+    }
+  }
+
+  function loadFragments() {
+    try {
+      var raw = window.localStorage.getItem(FRAGMENTS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function saveFragments() {
+    try {
+      window.localStorage.setItem(FRAGMENTS_KEY, JSON.stringify(collectedFragments));
+    } catch (_) {}
+  }
+
+  function loadPrefs() {
+    try {
+      var raw = window.localStorage.getItem(PREFS_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (_) {}
+    return { progressiveUnlock: false };
+  }
+
+  function savePrefs() {
+    try {
+      window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (_) {}
+  }
+
+  function getStoryLevels() {
+    return LEVELS.filter(function (lv) { return !lv.zen; });
+  }
+
+  function isLevelUnlocked(idx) {
+    var lv = LEVELS[idx];
+    if (!lv) return false;
+    if (lv.zen || !prefs.progressiveUnlock || idx === 0) return true;
+    var prev = LEVELS[idx - 1];
+    return Boolean(prev && progress[prev.id] && progress[prev.id].cleared);
+  }
+
+  function countStoryStats() {
+    var stories = getStoryLevels();
+    var cleared = 0;
+    var perfect = 0;
+    var frags = 0;
+    for (var i = 0; i < stories.length; i++) {
+      var lv = stories[i];
+      var rec = progress[lv.id];
+      if (rec && rec.cleared) {
+        cleared++;
+        if (rec.rank === '绝妙') perfect++;
+      }
+      if (lv.fragment && collectedFragments[lv.fragment.id]) frags++;
+    }
+    return { total: stories.length, cleared: cleared, perfect: perfect, frags: frags };
+  }
+
+  function updateDirectorySummaryUI() {
+    var s = countStoryStats();
+    if (dirProgressPill) dirProgressPill.textContent = s.cleared + '/' + s.total;
+    if (directorySummary) {
+      directorySummary.textContent = '已渡 ' + s.cleared + '/' + s.total + ' 卷 · 拾得诗笺 ' + s.frags + '/' + s.total + ' · 绝妙 ' + s.perfect + ' 卷';
+    }
+    if (btnToggleProgressive) {
+      btnToggleProgressive.classList.toggle('active', Boolean(prefs.progressiveUnlock));
+      btnToggleProgressive.setAttribute('aria-pressed', String(Boolean(prefs.progressiveUnlock)));
+    }
+    if (progressiveLabel) {
+      progressiveLabel.textContent = prefs.progressiveUnlock ? '顺序闯关：开' : '顺序闯关：关';
+    }
+  }
+
+  function renderDirectoryModal() {
+    updateDirectorySummaryUI();
+    if (!directoryGrid) return;
+    directoryGrid.innerHTML = '';
+
+    var themeNames = { paper: '晴宣', mist: '烟雨', moon: '月夜' };
+    LEVELS.forEach(function (lv, idx) {
+      var unlocked = isLevelUnlocked(idx);
+      var isCurrent = currentMode === 'story' && idx === currentLevelIdx;
+      var rec = progress[lv.id];
+      var hasFrag = Boolean(lv.fragment && collectedFragments[lv.fragment.id]);
+
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'dir-card' + (isCurrent ? ' is-current' : '') + (unlocked ? '' : ' is-locked');
+      card.disabled = !unlocked;
+
+      var top = document.createElement('div');
+      top.className = 'dir-card-top';
+      var seal = document.createElement('span');
+      seal.className = 'dir-seal';
+      seal.textContent = unlocked ? (lv.sealText || '渡') : '未启';
+      var tag = document.createElement('span');
+      tag.className = 'dir-mech-tag';
+      tag.textContent = lv.mechanicTag || (lv.zen ? '自由' : '谜题');
+      top.appendChild(seal);
+      top.appendChild(tag);
+
+      var name = document.createElement('div');
+      name.className = 'dir-card-name';
+      name.textContent = lv.shortName || lv.name;
+
+      var meta = document.createElement('div');
+      meta.className = 'dir-card-meta';
+      var leftInfo = document.createElement('span');
+      if (lv.zen) {
+        leftInfo.textContent = '画境/天象自由调';
+      } else if (!unlocked) {
+        leftInfo.textContent = '通关上一卷解锁';
+      } else if (rec && rec.cleared) {
+        leftInfo.textContent = (rec.rank || '已渡') + ' · 最佳 ' + rec.best + ' 波';
+      } else {
+        leftInfo.textContent = (themeNames[lv.defaultTheme] || '晴宣') + ' · 基准 ' + lv.par + ' 波';
+      }
+      meta.appendChild(leftInfo);
+
+      if (lv.fragment) {
+        var fragEl = document.createElement('span');
+        fragEl.className = hasFrag ? 'dir-frag-tag' : '';
+        fragEl.textContent = hasFrag ? '诗笺 ✓' : '诗笺 ·';
+        meta.appendChild(fragEl);
+      }
+
+      card.appendChild(top);
+      card.appendChild(name);
+      card.appendChild(meta);
+
+      card.addEventListener('click', function () {
+        if (!unlocked) return;
+        if (sound && typeof sound.ensure === 'function') sound.ensure();
+        closeDirectoryModal();
+        loadLevel(idx, false);
+      });
+
+      directoryGrid.appendChild(card);
+    });
+  }
+
+  function openDirectoryModal() {
+    renderDirectoryModal();
+    if (directoryModal) {
+      directoryModal.classList.add('open');
+      directoryModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function closeDirectoryModal() {
+    if (directoryModal) {
+      directoryModal.classList.remove('open');
+      directoryModal.setAttribute('aria-hidden', 'true');
+    }
+  }
+
+  function renderFragmentsJournal() {
+    if (!fragmentsGrid) return;
+    fragmentsGrid.innerHTML = '';
+    var stories = getStoryLevels();
+    stories.forEach(function (lv) {
+      if (!lv.fragment) return;
+      var fr = lv.fragment;
+      var unlocked = Boolean(collectedFragments[fr.id]);
+      var item = document.createElement('div');
+      item.className = 'frag-card' + (unlocked ? ' unlocked' : '');
+
+      var head = document.createElement('div');
+      head.className = 'frag-head';
+      var title = document.createElement('span');
+      title.className = 'frag-title';
+      title.textContent = unlocked ? fr.title : '未拾残页';
+      var lvlTag = document.createElement('span');
+      lvlTag.className = 'frag-lvl';
+      lvlTag.textContent = lv.shortName;
+      head.appendChild(title);
+      head.appendChild(lvlTag);
+
+      var verse = document.createElement('p');
+      verse.className = 'frag-verse';
+      verse.textContent = unlocked ? ('「' + fr.verse + '」') : ('藏于「' + lv.shortName + '」偏僻水域，待轻舟寻访。');
+
+      item.appendChild(head);
+      item.appendChild(verse);
+      fragmentsGrid.appendChild(item);
+    });
+  }
+
+  function switchCollectionTab(which) {
+    var showFrags = which === 'fragments';
+    if (tabSeals) {
+      tabSeals.classList.toggle('active', !showFrags);
+      tabSeals.setAttribute('aria-selected', String(!showFrags));
+    }
+    if (tabFragments) {
+      tabFragments.classList.toggle('active', showFrags);
+      tabFragments.setAttribute('aria-selected', String(showFrags));
+    }
+    if (sealsGrid) sealsGrid.classList.toggle('is-hidden', showFrags);
+    if (fragmentsGrid) fragmentsGrid.classList.toggle('is-hidden', !showFrags);
+    if (showFrags) renderFragmentsJournal();
+  }
+
+  function stopInkReplay(reopenWin) {
+    if (state && state.replay) {
+      state.replay.active = false;
+      state.replay = null;
+    }
+    if (replayBar) replayBar.classList.add('is-hidden');
+    if (reopenWin && winModal && state && state.won) {
+      winModal.classList.add('open');
+      winModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  function startInkReplay() {
+    if (!state || !state.boat || !state.boat.fullTrail || state.boat.fullTrail.length < 2) {
+      showToast('本局航迹过短，暂无回放');
+      return;
+    }
+    closeWinModal();
+    var t1 = state.boat.fullTrail.slice();
+    var t2 = (state.twinBoat && state.twinBoat.fullTrail) ? state.twinBoat.fullTrail.slice() : null;
+    state.replay = {
+      active: true,
+      trail: t1,
+      twinTrail: t2,
+      cursor: 1,
+      twinCursor: 1,
+      accum: 0,
+      finished: false,
+      ghostBoat: { x: t1[0].x, y: t1[0].y, angle: state.def && state.def.start ? (state.def.start.angle || 0) : 0 },
+      ghostTwin: t2 && t2.length ? { x: t2[0].x, y: t2[0].y, angle: state.def && state.def.twinStart ? (state.def.twinStart.angle || 0) : 0 } : null
+    };
+    if (replayStatusText) replayStatusText.textContent = '墨迹重绘中（2×）…';
+    if (replayBar) replayBar.classList.remove('is-hidden');
+  }
+
+  function stepInkReplay(dt) {
+    if (!state || !state.replay || !state.replay.active || state.replay.finished) return;
+    var rp = state.replay;
+    rp.accum += dt * 42; // smooth 2x playback speed
+    var steps = Math.floor(rp.accum);
+    if (steps <= 0) return;
+    rp.accum -= steps;
+
+    rp.cursor = Math.min(rp.trail.length, rp.cursor + steps);
+    var pt = rp.trail[Math.max(0, rp.cursor - 1)];
+    var prev = rp.trail[Math.max(0, rp.cursor - 2)];
+    if (pt && rp.ghostBoat) {
+      rp.ghostBoat.x = pt.x;
+      rp.ghostBoat.y = pt.y;
+      if (prev && (pt.x !== prev.x || pt.y !== prev.y)) {
+        rp.ghostBoat.angle = Math.atan2(pt.y - prev.y, pt.x - prev.x);
+      }
+    }
+
+    if (rp.twinTrail && rp.twinTrail.length && rp.ghostTwin) {
+      rp.twinCursor = Math.min(rp.twinTrail.length, rp.twinCursor + steps);
+      var pt2 = rp.twinTrail[Math.max(0, rp.twinCursor - 1)];
+      var prev2 = rp.twinTrail[Math.max(0, rp.twinCursor - 2)];
+      if (pt2) {
+        rp.ghostTwin.x = pt2.x;
+        rp.ghostTwin.y = pt2.y;
+        if (prev2 && (pt2.x !== prev2.x || pt2.y !== prev2.y)) {
+          rp.ghostTwin.angle = Math.atan2(pt2.y - prev2.y, pt2.x - prev2.x);
+        }
+      }
+    }
+
+    var done1 = rp.cursor >= rp.trail.length;
+    var done2 = !rp.twinTrail || rp.twinCursor >= rp.twinTrail.length;
+    if (done1 && done2) {
+      rp.finished = true;
+      if (replayStatusText) replayStatusText.textContent = '墨迹重绘完成 · 可点「存画」收藏';
+      showToast('墨迹重绘完成！');
     }
   }
 
@@ -380,18 +683,24 @@
   }
 
   function buildLevelBar() {
+    updateDirectorySummaryUI();
     if (!levelBar) return;
     levelBar.innerHTML = '';
     LEVELS.forEach(function (lvl, idx) {
       var isAct = currentMode === 'story' && idx === currentLevelIdx;
+      var unlocked = isLevelUnlocked(idx);
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'level-btn' + (isAct ? ' active' : '');
+      btn.className = 'level-btn' + (isAct ? ' active' : '') + (unlocked ? '' : ' is-locked');
       btn.dataset.index = String(idx);
-      btn.title = lvl.name + '（快捷键 ' + (idx + 1) + '）';
+      btn.title = unlocked ? (lvl.name + (idx < 9 ? '（快捷键 ' + (idx + 1) + '）' : '')) : '通关上一卷后解锁';
 
       var rec = progress[lvl.id];
-      if (rec && rec.cleared) {
+      if (!unlocked) {
+        var lockSpan = document.createElement('span');
+        lockSpan.textContent = '🔒 ';
+        btn.appendChild(lockSpan);
+      } else if (rec && rec.cleared) {
         var dot = document.createElement('span');
         dot.className = 'level-dot';
         dot.setAttribute('aria-label', '已通关');
@@ -410,6 +719,10 @@
       }
 
       btn.addEventListener('click', function () {
+        if (!unlocked) {
+          showToast('当前为顺序闯关模式，请先通关上一卷（或到画卷目录解锁全卷）');
+          return;
+        }
         if (sound && typeof sound.ensure === 'function') sound.ensure();
         loadLevel(idx, false);
       });
@@ -428,7 +741,8 @@
     }
     sealCountEl.textContent = count + '/' + all.length;
     if (sealsModalSub) {
-      sealsModalSub.textContent = '已获 ' + count + ' / ' + all.length + ' 方雅印';
+      var fs = countStoryStats();
+      sealsModalSub.textContent = '已获 ' + count + ' / ' + all.length + ' 方雅印 · 残页诗笺 ' + fs.frags + ' / ' + fs.total;
     }
   }
 
@@ -673,6 +987,7 @@
     currentMode = mode;
     currentLevelDef = def;
 
+    stopInkReplay(false);
     closeWinModal();
     activePointerId = null;
 
@@ -686,6 +1001,9 @@
       : Physics.createLevelState(def, isFree ? currentWeather : targetWeather);
     state.autoWeather = isFree ? autoWeatherEnabled : false;
     state.charge = null;
+    if (state.fragment && collectedFragments[state.fragment.id]) {
+      state.fragment.collected = true;
+    }
     currentWeather = state.weather || 'calm';
 
     if (levelNameBadge) levelNameBadge.textContent = def.name || '';
@@ -980,12 +1298,34 @@
   if (btnSeals) {
     btnSeals.addEventListener('click', function () {
       renderSealsModal();
+      renderFragmentsJournal();
+      switchCollectionTab('seals');
       if (sealsModal) {
         sealsModal.classList.add('open');
         sealsModal.setAttribute('aria-hidden', 'false');
       }
     });
   }
+  if (tabSeals) tabSeals.addEventListener('click', function () { switchCollectionTab('seals'); });
+  if (tabFragments) tabFragments.addEventListener('click', function () { switchCollectionTab('fragments'); });
+  if (btnDirectory) btnDirectory.addEventListener('click', openDirectoryModal);
+  if (btnDirectoryClose) btnDirectoryClose.addEventListener('click', closeDirectoryModal);
+  if (directoryModal) {
+    directoryModal.addEventListener('click', function (ev) {
+      if (ev.target === directoryModal) closeDirectoryModal();
+    });
+  }
+  if (btnToggleProgressive) {
+    btnToggleProgressive.addEventListener('click', function () {
+      prefs.progressiveUnlock = !prefs.progressiveUnlock;
+      savePrefs();
+      renderDirectoryModal();
+      buildLevelBar();
+      showToast(prefs.progressiveUnlock ? '已开启顺序闯关模式' : '已解锁全部画卷，自由选关');
+    });
+  }
+  if (btnModalReplayTrail) btnModalReplayTrail.addEventListener('click', startInkReplay);
+  if (btnReplayBack) btnReplayBack.addEventListener('click', function () { stopInkReplay(true); });
   if (btnSealsClose) {
     btnSealsClose.addEventListener('click', function () {
       if (sealsModal) {
@@ -1407,6 +1747,16 @@
       return;
     }
     if (introPhase === 'unrolling') return;
+    if (key === 'Escape' && state && state.replay && state.replay.active) {
+      ev.preventDefault();
+      stopInkReplay(true);
+      return;
+    }
+    if (key === 'Escape' && directoryModal && directoryModal.classList.contains('open')) {
+      ev.preventDefault();
+      closeDirectoryModal();
+      return;
+    }
     if (key === 'r' || key === 'R') {
       ev.preventDefault();
       if (currentMode === 'endless') startEndlessMode(true);
@@ -1419,13 +1769,13 @@
       toggleMute();
     } else if (key >= '1' && key <= '9') {
       var idx = parseInt(key, 10) - 1;
-      if (idx >= 0 && idx < LEVELS.length) {
+      if (idx >= 0 && idx < LEVELS.length && isLevelUnlocked(idx)) {
         ev.preventDefault();
         loadLevel(idx, false);
       }
-    } else if (key === '0' && LEVELS.length >= 10) {
+    } else if (key === '0' && LEVELS.length >= 1) {
       ev.preventDefault();
-      loadLevel(9, false);
+      loadLevel(LEVELS.length - 1, false);
     }
   });
 
@@ -1480,6 +1830,28 @@
       }
       showToast('墨竹闸门已开，轻舟可渡！', true);
     },
+    onChimeStrike: function (chime, isCorrect) {
+      if (sound && typeof sound.playChimeStrike === 'function') {
+        sound.playChimeStrike(chime && chime.order, isCorrect, ((chime && chime.x) || WORLD_W * 0.5) / WORLD_W);
+      }
+      if (isCorrect) {
+        showToast('编钟鸣响 · ' + (chime && chime.label ? chime.label : '') + '音准');
+      } else {
+        showToast('音序未合，请依「宫→商→角」重鸣');
+      }
+    },
+    onFragmentCollect: function (frag) {
+      if (frag && frag.id) {
+        collectedFragments[frag.id] = true;
+        saveFragments();
+        updateSealCountUI();
+        updateDirectorySummaryUI();
+      }
+      if (sound && typeof sound.playFragmentCollect === 'function') {
+        sound.playFragmentCollect();
+      }
+      showToast('拾得残页诗笺 · 「' + (frag ? frag.title : '') + '」', true);
+    },
     onKoiBoatHit: function (strength) {
       if (sound && typeof sound.playKoiBoatHit === 'function') {
         sound.playKoiBoatHit(strength);
@@ -1528,7 +1900,9 @@
         state.charge.power = Math.min(1, Math.max(0, (nowMs - state.charge.startTime) / CHARGE_DURATION_MS));
       }
 
-      if (currentMode !== 'editor') {
+      if (state.replay && state.replay.active) {
+        stepInkReplay(dt);
+      } else if (currentMode !== 'editor') {
         Physics.step(state, dt, stepCallbacks);
       }
 

@@ -728,6 +728,16 @@
       ctx.fill();
       ctx.restore();
     }
+    if (state.twinBoat) {
+      var tb = state.twinBoat;
+      ctx.save();
+      ctx.translate(tb.x + 4, tb.y + 7);
+      ctx.rotate(tb.angle || 0);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 21, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   };
 
@@ -1397,7 +1407,16 @@
   // Layer 8: Harbor Dock & Warm Paper Lantern (progressive warmth)
   // ============================================================
   Renderer.prototype._drawHarbor = function (ctx, state, tok, nowSec) {
-    var h = state.def && state.def.harbor;
+    var harbors = [];
+    if (state.def && state.def.harbor) harbors.push(state.def.harbor);
+    if (state.def && state.def.twinHarbor) harbors.push(state.def.twinHarbor);
+    if (!harbors.length) return;
+    for (var hi = 0; hi < harbors.length; hi++) {
+      this._drawSingleHarbor(ctx, harbors[hi], state, tok, nowSec);
+    }
+  };
+
+  Renderer.prototype._drawSingleHarbor = function (ctx, h, state, tok, nowSec) {
     if (!h) return;
 
     var petals = state.petals || [];
@@ -1488,9 +1507,129 @@
   };
 
   // ============================================================
-  // Layer 9: Origami Paper Boat & Xuan-Paper Ink Wake
+  // Layer 9: Origami Paper Boat(s), Ink Wake & Replay Ink Brush
   // ============================================================
+  Renderer.prototype._drawSingleBoat = function (ctx, b, tok, nowSec, isTwin) {
+    if (!b) return;
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle || 0);
+
+    // Tiny warm bow lantern glow in moon theme
+    if (tok.isDark) {
+      var bg = ctx.createRadialGradient(14, 0, 1, 12, 0, 34);
+      bg.addColorStop(0, isTwin ? 'rgba(255, 184, 152, 0.56)' : 'rgba(255, 224, 148, 0.52)');
+      bg.addColorStop(0.45, isTwin ? 'rgba(222, 92, 74, 0.18)' : 'rgba(240, 162, 74, 0.16)');
+      bg.addColorStop(1, 'rgba(240, 162, 74, 0)');
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.arc(12, 0, 34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Folded origami paper boat hull (twin boat uses warm cinnabar-tinted paper)
+    var paperLight = isTwin
+      ? (tok.isDark ? '#f2c8be' : '#f9e3dc')
+      : (tok.isDark ? '#dbe4f0' : '#fcf8ee');
+    var paperMid = isTwin
+      ? (tok.isDark ? '#d99588' : '#e5b2a6')
+      : (tok.isDark ? '#b4c2d4' : '#e8dec8');
+    var paperShade = isTwin
+      ? (tok.isDark ? '#a85f56' : '#c68378')
+      : (tok.isDark ? '#8e9fb5' : '#cfc2a8');
+    var inkEdge = tok.isDark ? 'rgba(30, 42, 60, 0.72)' : 'rgba(54, 46, 38, 0.65)';
+
+    ctx.beginPath();
+    ctx.moveTo(21, 0);
+    ctx.lineTo(7, 10.5);
+    ctx.lineTo(-14, 8.5);
+    ctx.lineTo(-20, 0);
+    ctx.lineTo(-14, -8.5);
+    ctx.lineTo(7, -10.5);
+    ctx.closePath();
+    ctx.fillStyle = paperLight;
+    ctx.fill();
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(13, 0);
+    ctx.lineTo(4, 5.5);
+    ctx.lineTo(-12, 4.5);
+    ctx.lineTo(-12, -4.5);
+    ctx.lineTo(4, -5.5);
+    ctx.closePath();
+    ctx.fillStyle = paperShade;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-3, 4.2);
+    ctx.lineTo(-9, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperMid;
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(10, 0);
+    ctx.lineTo(-3, -4.2);
+    ctx.lineTo(-9, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperLight;
+    ctx.fill();
+
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(20, 0);
+    ctx.lineTo(-19, 0);
+    ctx.stroke();
+
+    if (tok.isDark) {
+      var flicker = 0.85 + 0.15 * Math.sin(nowSec * 9);
+      ctx.fillStyle = 'rgba(255, 232, 160, ' + flicker.toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(15, 0, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawReplayStroke = function (ctx, pts, count, tok, isTwin) {
+    if (!pts || count < 2) return;
+    var limit = Math.min(pts.length, count);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (var i = 1; i < limit; i++) {
+      var frac = i / limit;
+      ctx.strokeStyle = isTwin
+        ? (tok.isDark ? 'rgba(242, 146, 128, ' + (0.28 + frac * 0.48).toFixed(3) + ')' : 'rgba(186, 62, 48, ' + (0.25 + frac * 0.45).toFixed(3) + ')')
+        : (tok.isDark ? 'rgba(186, 218, 248, ' + (0.28 + frac * 0.52).toFixed(3) + ')' : 'rgba(34, 38, 42, ' + (0.24 + frac * 0.50).toFixed(3) + ')');
+      ctx.lineWidth = 2.0 + Math.sin(frac * Math.PI) * 2.8;
+      ctx.beginPath();
+      ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
+      ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
   Renderer.prototype._drawBoat = function (ctx, state, tok, nowSec) {
+    // If Win Ink-Replay is running, draw the progressive brush trail and animated ghost boat(s)
+    if (state.replay && state.replay.active) {
+      var rp = state.replay;
+      this._drawReplayStroke(ctx, rp.trail, rp.cursor, tok, false);
+      if (rp.ghostBoat) this._drawSingleBoat(ctx, rp.ghostBoat, tok, nowSec, false);
+      if (rp.twinTrail && rp.twinTrail.length > 1) {
+        this._drawReplayStroke(ctx, rp.twinTrail, rp.twinCursor, tok, true);
+        if (rp.ghostTwin) this._drawSingleBoat(ctx, rp.ghostTwin, tok, nowSec, true);
+      }
+      return;
+    }
+
     var b = state.boat;
     if (!b) return;
 
@@ -1514,7 +1653,7 @@
       trail = this._boatWake;
     }
 
-    // Soft ink-bleed wake trail
+    // Soft ink-bleed wake trail for primary boat
     if (trail && trail.length > 2) {
       ctx.save();
       ctx.lineCap = 'round';
@@ -1530,89 +1669,28 @@
       ctx.restore();
     }
 
-    ctx.save();
-    ctx.translate(b.x, b.y);
-    ctx.rotate(b.angle || 0);
+    this._drawSingleBoat(ctx, b, tok, nowSec, false);
 
-    // Tiny warm bow lantern glow in moon theme
-    if (tok.isDark) {
-      var bg = ctx.createRadialGradient(14, 0, 1, 12, 0, 34);
-      bg.addColorStop(0, 'rgba(255, 224, 148, 0.52)');
-      bg.addColorStop(0.45, 'rgba(240, 162, 74, 0.16)');
-      bg.addColorStop(1, 'rgba(240, 162, 74, 0)');
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.arc(12, 0, 34, 0, Math.PI * 2);
-      ctx.fill();
+    // Optional Twin Boat & its soft wake
+    if (state.twinBoat) {
+      var tb = state.twinBoat;
+      if (tb.fullTrail && tb.fullTrail.length > 2) {
+        var startIdx = Math.max(1, tb.fullTrail.length - 18);
+        ctx.save();
+        ctx.lineCap = 'round';
+        for (var j = startIdx; j < tb.fullTrail.length; j++) {
+          var tf = (j - startIdx + 1) / (tb.fullTrail.length - startIdx + 1);
+          ctx.strokeStyle = 'rgba(196, 82, 68, ' + (tf * 0.20).toFixed(3) + ')';
+          ctx.lineWidth = 1.4 + tf * 3.8;
+          ctx.beginPath();
+          ctx.moveTo(tb.fullTrail[j - 1].x, tb.fullTrail[j - 1].y);
+          ctx.lineTo(tb.fullTrail[j].x, tb.fullTrail[j].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      this._drawSingleBoat(ctx, tb, tok, nowSec, true);
     }
-
-    // Folded origami paper boat hull
-    var paperLight = tok.isDark ? '#dbe4f0' : '#fcf8ee';
-    var paperMid = tok.isDark ? '#b4c2d4' : '#e8dec8';
-    var paperShade = tok.isDark ? '#8e9fb5' : '#cfc2a8';
-    var inkEdge = tok.isDark ? 'rgba(30, 42, 60, 0.72)' : 'rgba(54, 46, 38, 0.65)';
-
-    // Outer hull
-    ctx.beginPath();
-    ctx.moveTo(21, 0);
-    ctx.lineTo(7, 10.5);
-    ctx.lineTo(-14, 8.5);
-    ctx.lineTo(-20, 0);
-    ctx.lineTo(-14, -8.5);
-    ctx.lineTo(7, -10.5);
-    ctx.closePath();
-    ctx.fillStyle = paperLight;
-    ctx.fill();
-    ctx.strokeStyle = inkEdge;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
-
-    // Inner recessed cockpit shadow
-    ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(4, 5.5);
-    ctx.lineTo(-12, 4.5);
-    ctx.lineTo(-12, -4.5);
-    ctx.lineTo(4, -5.5);
-    ctx.closePath();
-    ctx.fillStyle = paperShade;
-    ctx.fill();
-
-    // Raised central folded paper sail / peak
-    ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, 4.2);
-    ctx.lineTo(-9, 0);
-    ctx.closePath();
-    ctx.fillStyle = paperMid;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, -4.2);
-    ctx.lineTo(-9, 0);
-    ctx.closePath();
-    ctx.fillStyle = paperLight;
-    ctx.fill();
-
-    // Crisp origami fold crease line
-    ctx.strokeStyle = inkEdge;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(-19, 0);
-    ctx.stroke();
-
-    // Tiny glowing bow lantern dot in moon theme
-    if (tok.isDark) {
-      var flicker = 0.85 + 0.15 * Math.sin(nowSec * 9);
-      ctx.fillStyle = 'rgba(255, 232, 160, ' + flicker.toFixed(2) + ')';
-      ctx.beginPath();
-      ctx.arc(15, 0, 2.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.restore();
   };
 
   // ============================================================
@@ -2796,6 +2874,182 @@
     }
   };
 
+  Renderer.prototype._drawChimes = function (ctx, state, tok, nowSec) {
+    var chimes = state.chimes || [];
+    if (!chimes.length) return;
+
+    // Determine next expected order per gateId
+    var struckCounts = {};
+    for (var i = 0; i < chimes.length; i++) {
+      var k = chimes[i].gateId || 'default';
+      if (chimes[i].struck) struckCounts[k] = (struckCounts[k] || 0) + 1;
+    }
+
+    for (var j = 0; j < chimes.length; j++) {
+      var ch = chimes[j];
+      var r = ch.r || 22;
+      var nextExpected = (struckCounts[ch.gateId || 'default'] || 0) + 1;
+      var isNext = !ch.struck && ch.order === nextExpected;
+      var pulse = ch.pulse || 0;
+      var wrong = ch.wrongPulse || 0;
+      var breathe = 0.5 + 0.5 * Math.sin(nowSec * 3.2 + j);
+
+      ctx.save();
+      ctx.translate(ch.x, ch.y);
+
+      // Next-to-strike pulsing golden guide ring
+      if (isNext) {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = tok.isDark ? 'rgba(248, 210, 108, 0.72)' : 'rgba(186, 128, 30, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 6 + breathe * 4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Luminous resonance glow when struck
+      if (ch.struck || pulse > 0.05 || wrong > 0.05) {
+        var gR = r * (2.1 + pulse * 0.7);
+        var grad = ctx.createRadialGradient(0, 0, 2, 0, 0, gR);
+        if (wrong > 0.05) {
+          grad.addColorStop(0, 'rgba(218, 72, 62, ' + (0.45 * wrong).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(218, 72, 62, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(246, 206, 102, ' + (0.48 + pulse * 0.32).toFixed(3) + ')');
+          grad.addColorStop(1, 'rgba(246, 206, 102, 0)');
+        }
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, gR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Bronze bell silhouette (trapezoid dome)
+      var bg = ctx.createLinearGradient(0, -r * 0.85, 0, r * 0.85);
+      if (ch.struck) {
+        bg.addColorStop(0, '#fae08a');
+        bg.addColorStop(0.55, '#c9932e');
+        bg.addColorStop(1, '#7c5318');
+      } else {
+        bg.addColorStop(0, tok.isDark ? '#6f857e' : '#8b9c8e');
+        bg.addColorStop(0.55, tok.isDark ? '#3d514c' : '#53685c');
+        bg.addColorStop(1, tok.isDark ? '#23312e' : '#31423a');
+      }
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.56, -r * 0.72);
+      ctx.lineTo(r * 0.56, -r * 0.72);
+      ctx.lineTo(r * 0.82, r * 0.68);
+      ctx.quadraticCurveTo(0, r * 0.92, -r * 0.82, r * 0.68);
+      ctx.closePath();
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = ch.struck ? '#fff3c4' : (tok.isDark ? 'rgba(182, 208, 198, 0.55)' : 'rgba(30, 44, 38, 0.62)');
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Bell note calligraphy ("宫" / "商" / "角")
+      ctx.font = 'bold 13px "Songti SC", "STSong", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = ch.struck ? '#2a1a05' : '#f4efe2';
+      ctx.fillText(ch.label || String(ch.order), 0, 0.5);
+
+      // Tiny order superscript badge
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillStyle = ch.struck ? '#f6d472' : (tok.isDark ? '#cbd8e6' : '#5a5248');
+      ctx.fillText(String(ch.order), 0, -(r + 8));
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawFragment = function (ctx, state, tok, nowSec) {
+    var fr = state.fragment;
+    if (!fr || fr.collected) return;
+
+    var bobY = Math.sin(nowSec * 2.2) * 3.5;
+    var shimmer = 0.55 + 0.45 * Math.sin(nowSec * 3.8);
+
+    ctx.save();
+    ctx.translate(fr.x, fr.y + bobY);
+
+    // Golden aura so player notices hidden poetic slip
+    var gg = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+    gg.addColorStop(0, 'rgba(255, 224, 128, ' + (0.42 * shimmer).toFixed(3) + ')');
+    gg.addColorStop(1, 'rgba(255, 224, 128, 0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tilted miniature scroll slip
+    ctx.rotate(-0.18 + Math.sin(nowSec * 1.4) * 0.08);
+    ctx.fillStyle = tok.isDark ? '#f6ebd2' : '#fffaf0';
+    ctx.strokeStyle = '#c88c24';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.rect(-10, -7, 20, 14);
+    ctx.fill();
+    ctx.stroke();
+
+    // Miniature calligraphy stroke lines + tiny red seal dot
+    ctx.strokeStyle = 'rgba(54, 46, 38, 0.55)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(-5, -3.5); ctx.lineTo(-5, 3.5);
+    ctx.moveTo(0, -3.5); ctx.lineTo(0, 2.5);
+    ctx.moveTo(5, -3.5); ctx.lineTo(5, 1.5);
+    ctx.stroke();
+    ctx.fillStyle = '#c24132';
+    ctx.fillRect(3.2, 2.2, 2.8, 2.8);
+
+    ctx.restore();
+  };
+
+  Renderer.prototype._drawOnboardingHint = function (ctx, state, tok, nowSec) {
+    if (!state.def || state.def.id !== 0 || state.rippleCount > 0 || !state.boat || state.won || (state.replay && state.replay.active)) {
+      return;
+    }
+    var hx = Math.max(46, state.boat.x - 56);
+    var hy = state.boat.y;
+    var pulse = (nowSec * 0.9) % 1;
+
+    ctx.save();
+    ctx.translate(hx, hy);
+
+    // Expanding soft ink hint rings
+    ctx.strokeStyle = 'rgba(' + tok.ink + ', ' + ((1 - pulse) * 0.55).toFixed(3) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(0, 0, 10 + pulse * 26, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = tok.isDark ? 'rgba(248, 128, 112, 0.72)' : 'rgba(182, 54, 42, 0.68)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Center ink dot
+    ctx.fillStyle = tok.isDark ? 'rgba(248, 128, 112, 0.85)' : 'rgba(182, 54, 42, 0.82)';
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle calligraphy label
+    ctx.font = 'bold 12px "Songti SC", "STSong", "KaiTi", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = tok.isDark ? '#f2d4c8' : '#8a2d22';
+    ctx.fillText('点此推舟', 0, 24);
+
+    ctx.restore();
+  };
+
   Renderer.prototype._drawFloatingTexts = function (ctx, state, tok) {
     var list = state.floatingTexts || [];
     if (!list.length) return;
@@ -2850,16 +3104,18 @@
     // 4. Koi fish
     this._drawKoi(ctx, state, tok, t);
 
-    // 5. Hand-painted ink rocks, jade echo stones, lanterns & bamboo gates
+    // 5. Hand-painted ink rocks, jade echo stones, lanterns, bronze chimes & bamboo gates
     this._drawRocks(ctx, state, tok, t);
     this._drawEchoStones(ctx, state, tok, t);
     this._drawLanternsAndGates(ctx, state, tok, t);
+    this._drawChimes(ctx, state, tok, t);
 
     // 6. Lotus leaves
     this._drawLotuses(ctx, state, tok, t);
 
-    // 7. Floating crimson & golden lotus petals
+    // 7. Floating crimson & golden lotus petals + hidden scroll fragment
     this._drawPetals(ctx, state, tok, t);
+    this._drawFragment(ctx, state, tok, t);
 
     // 8. Harbor lantern & dock
     this._drawHarbor(ctx, state, tok, t);
@@ -2867,8 +3123,9 @@
     // 9. Full boat trail, petal wisps, rock splashes, charge motes
     this._drawExtraStateVFX(ctx, state, tok);
 
-    // 10. Origami paper boat & wake
+    // 10. Origami paper boat(s), wake & Level 1 onboarding hint
     this._drawBoat(ctx, state, tok, t);
+    this._drawOnboardingHint(ctx, state, tok, t);
 
     // 11. Brushwork ripples
     this._drawRipples(ctx, state, tok);

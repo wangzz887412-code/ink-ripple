@@ -485,6 +485,33 @@
       phase: idx * 1.3
     }));
 
+    const chimes = (def.chimes || []).map((ch, idx) => ({
+      id: ch.id || ('chime-' + idx),
+      order: ch.order || (idx + 1),
+      label: ch.label || String(idx + 1),
+      x: ch.x,
+      y: ch.y,
+      r: ch.r || 22,
+      gateId: ch.gateId || null,
+      struck: false,
+      pulse: 0,
+      wrongPulse: 0,
+      cooldown: 0,
+      phase: idx * 1.1
+    }));
+
+    const fragment = def.fragment
+      ? {
+          id: def.fragment.id,
+          x: def.fragment.x,
+          y: def.fragment.y,
+          title: def.fragment.title || '残页诗笺',
+          verse: def.fragment.verse || '',
+          collected: false,
+          phase: 0
+        }
+      : null;
+
     const gates = (def.gates || []).map((gt, idx) => ({
       id: gt.id || ('gate-' + idx),
       x1: gt.x1,
@@ -585,9 +612,26 @@
             lastRippleId: 0
           }
         : null,
+      twinBoat: def.twinStart
+        ? {
+            x: def.twinStart.x,
+            y: def.twinStart.y,
+            vx: 0,
+            vy: 0,
+            angle: def.twinStart.angle || 0,
+            r: 16,
+            isTwin: true,
+            wake: [],
+            wakeTimer: 0,
+            fullTrail: [{ x: def.twinStart.x, y: def.twinStart.y }],
+            lastRippleId: 0
+          }
+        : null,
       rocks,
       echoStones,
       lanterns,
+      chimes,
+      fragment,
       gates,
       lotuses,
       petals,
@@ -776,8 +820,10 @@
       surface,
       impulsePower,
       impulseBudget: isPlayer ? 1.0 : 0,
+      impulseBudgetTwin: isPlayer ? 1.0 : 0,
       rockHitSet: [],
-      echoHitSet: []
+      echoHitSet: [],
+      chimeHitSet: []
     };
 
     state.ripples.push(ripple);
@@ -898,6 +944,46 @@
       });
     }
 
+    function openGateObj(gt) {
+      if (!gt || gt.open) return;
+      gt.open = true;
+      const gx = (gt.x1 + gt.x2) * 0.5;
+      const gy = (gt.y1 + gt.y2) * 0.5;
+      for (let k = 0; k < 18; k++) {
+        const frac = k / 17;
+        spawnSplashParticles(
+          state,
+          gt.x1 + (gt.x2 - gt.x1) * frac,
+          gt.y1 + (gt.y2 - gt.y1) * frac,
+          2,
+          '#3a5a58',
+          16,
+          56
+        );
+      }
+      pushFloatingText(gx, gy - 14, '墨闸洞开', '#2e7d6b');
+      if (cb.onGateOpen) cb.onGateOpen(gt);
+    }
+
+    function sendGateGuide(sx, sy, gt) {
+      const gx = (gt.x1 + gt.x2) * 0.5;
+      const gy = (gt.y1 + gt.y2) * 0.5;
+      state.petalGuides.push({
+        x: sx,
+        y: sy,
+        sx,
+        sy,
+        tx: gx,
+        ty: gy,
+        cx: (sx + gx) * 0.5,
+        cy: (sy + gy) * 0.5 - 40,
+        t: 0,
+        speed: 1.5,
+        golden: true,
+        color: '#f0c451'
+      });
+    }
+
     function lightLantern(lt) {
       if (!lt || lt.lit) return;
       lt.lit = true;
@@ -917,45 +1003,63 @@
         for (let gIdx = 0; gIdx < state.gates.length; gIdx++) {
           const gt = state.gates[gIdx];
           if (gt.id !== lt.gateId || gt.open) continue;
-          const gx = (gt.x1 + gt.x2) * 0.5;
-          const gy = (gt.y1 + gt.y2) * 0.5;
-          state.petalGuides.push({
-            x: lt.x,
-            y: lt.y,
-            sx: lt.x,
-            sy: lt.y,
-            tx: gx,
-            ty: gy,
-            cx: (lt.x + gx) * 0.5,
-            cy: (lt.y + gy) * 0.5 - 40,
-            t: 0,
-            speed: 1.5,
-            golden: true,
-            color: '#f0c451'
-          });
+          sendGateGuide(lt.x, lt.y, gt);
           const allLit = (state.lanterns || []).every((item) => item.gateId !== gt.id || item.lit);
-          if (allLit) {
-            gt.open = true;
-            for (let k = 0; k < 18; k++) {
-              const frac = k / 17;
-              spawnSplashParticles(
-                state,
-                gt.x1 + (gt.x2 - gt.x1) * frac,
-                gt.y1 + (gt.y2 - gt.y1) * frac,
-                2,
-                '#3a5a58',
-                16,
-                56
-              );
-            }
-            pushFloatingText(gx, gy - 14, '墨闸洞开', '#2e7d6b');
-            if (cb.onGateOpen) cb.onGateOpen(gt);
-          }
+          if (allLit) openGateObj(gt);
         }
       }
     }
 
-    // Update echo stones, lanterns, gates, and floating texts
+    function strikeChime(ch) {
+      if (!ch || ch.struck || ch.cooldown > 0) return;
+      const group = (state.chimes || []).filter((item) => item.gateId === ch.gateId);
+      const struckCount = group.filter((item) => item.struck).length;
+      const expectedOrder = struckCount + 1;
+
+      if (ch.order === expectedOrder) {
+        ch.struck = true;
+        ch.pulse = 1.0;
+        ch.cooldown = 0.4;
+        spawnRipple(state, ch.x, ch.y, {
+          player: false,
+          maxR: 128,
+          speed: 180,
+          alpha: 0.76,
+          color: 'gold'
+        });
+        spawnSplashParticles(state, ch.x, ch.y, 14, '#e5b342', 22, 68);
+        pushFloatingText(ch.x, ch.y - ch.r - 10, ch.label + ' · 音准', '#c88c20');
+        if (cb.onChimeStrike) cb.onChimeStrike(ch, true);
+
+        const allStruck = group.every((item) => item.struck);
+        if (ch.gateId && state.gates) {
+          for (let gIdx = 0; gIdx < state.gates.length; gIdx++) {
+            const gt = state.gates[gIdx];
+            if (gt.id !== ch.gateId || gt.open) continue;
+            sendGateGuide(ch.x, ch.y, gt);
+            if (allStruck) openGateObj(gt);
+          }
+        }
+      } else {
+        // Wrong order resets this gate's chime sequence
+        for (let k = 0; k < group.length; k++) {
+          group[k].struck = false;
+          group[k].wrongPulse = 1.0;
+          group[k].cooldown = 0.55;
+        }
+        spawnRipple(state, ch.x, ch.y, {
+          player: false,
+          maxR: 88,
+          speed: 145,
+          alpha: 0.62,
+          color: 'cinnabar'
+        });
+        pushFloatingText(ch.x, ch.y - ch.r - 10, '音序未合 · 重鸣', '#c24132');
+        if (cb.onChimeStrike) cb.onChimeStrike(ch, false);
+      }
+    }
+
+    // Update echo stones, lanterns, chimes, fragment, gates, and floating texts
     if (state.echoStones) {
       for (let i = 0; i < state.echoStones.length; i++) {
         const es = state.echoStones[i];
@@ -969,6 +1073,18 @@
         lt.phase += dt * 2.4;
         if (lt.lit && lt.glow < 1) lt.glow = Math.min(1, lt.glow + dt * 2.5);
       }
+    }
+    if (state.chimes) {
+      for (let i = 0; i < state.chimes.length; i++) {
+        const ch = state.chimes[i];
+        ch.phase += dt * 2.2;
+        if (ch.cooldown > 0) ch.cooldown = Math.max(0, ch.cooldown - dt);
+        if (ch.pulse > 0) ch.pulse = Math.max(0, ch.pulse - dt * 1.6);
+        if (ch.wrongPulse > 0) ch.wrongPulse = Math.max(0, ch.wrongPulse - dt * 2.2);
+      }
+    }
+    if (state.fragment && !state.fragment.collected) {
+      state.fragment.phase += dt * 2.0;
     }
     if (state.gates) {
       for (let i = 0; i < state.gates.length; i++) {
@@ -1177,28 +1293,37 @@
       rp.r += rp.speed * dt;
       const progress = Math.min(1, rp.r / rp.maxR);
 
-      if (rp.player && rp.impulseBudget > 0 && state.boat && !state.won && !(state.endlessData && state.endlessData.ended)) {
-        const dx = state.boat.x - rp.x;
-        const dy = state.boat.y - rp.y;
-        const dist = Math.hypot(dx, dy);
-        const band = 34 + rp.charge * 14;
+      if (rp.player && !state.won && !(state.endlessData && state.endlessData.ended)) {
+        const pushBoats = [
+          { b: state.boat, key: 'impulseBudget' },
+          { b: state.twinBoat, key: 'impulseBudgetTwin' }
+        ];
+        for (let bi = 0; bi < pushBoats.length; bi++) {
+          const tb = pushBoats[bi].b;
+          const bKey = pushBoats[bi].key;
+          if (!tb || rp[bKey] <= 0) continue;
+          const dx = tb.x - rp.x;
+          const dy = tb.y - rp.y;
+          const dist = Math.hypot(dx, dy);
+          const band = 34 + rp.charge * 14;
 
-        if (Math.abs(dist - rp.r) < band || (prevR <= dist && rp.r >= dist)) {
-          const proximity = Math.max(0, 1 - Math.abs(dist - rp.r) / band);
-          const distFalloff = Math.max(0.3, 1 - (dist / rp.maxR) * 0.7);
-          const share = Math.min(rp.impulseBudget, dt * 9.0 * (0.42 + proximity * 0.58));
-          rp.impulseBudget -= share;
+          if (Math.abs(dist - rp.r) < band || (prevR <= dist && rp.r >= dist)) {
+            const proximity = Math.max(0, 1 - Math.abs(dist - rp.r) / band);
+            const distFalloff = Math.max(0.3, 1 - (dist / rp.maxR) * 0.7);
+            const share = Math.min(rp[bKey], dt * 9.0 * (0.42 + proximity * 0.58));
+            rp[bKey] -= share;
 
-          let nx = Math.cos(state.boat.angle);
-          let ny = Math.sin(state.boat.angle);
-          if (dist > 4) {
-            nx = dx / dist;
-            ny = dy / dist;
+            let nx = Math.cos(tb.angle);
+            let ny = Math.sin(tb.angle);
+            if (dist > 4) {
+              nx = dx / dist;
+              ny = dy / dist;
+            }
+            const pushPower = 185 * rp.impulsePower * distFalloff;
+            tb.vx += nx * pushPower * share;
+            tb.vy += ny * pushPower * share;
+            tb.lastRippleId = rp.id;
           }
-          const pushPower = 185 * rp.impulsePower * distFalloff;
-          state.boat.vx += nx * pushPower * share;
-          state.boat.vy += ny * pushPower * share;
-          state.boat.lastRippleId = rp.id;
         }
       }
 
@@ -1263,6 +1388,20 @@
           const dist = Math.hypot(lt.x - rp.x, lt.y - rp.y);
           if (Math.abs(dist - rp.r) < lt.r + 14 || (prevR <= dist && rp.r >= dist)) {
             lightLantern(lt);
+          }
+        }
+      }
+
+      // Bronze Pentatonic Chimes struck by player or echo ripple
+      if (rp.player && state.chimes && state.chimes.length) {
+        for (let cIdx = 0; cIdx < state.chimes.length; cIdx++) {
+          if (rp.chimeHitSet && rp.chimeHitSet.indexOf(cIdx) !== -1) continue;
+          const ch = state.chimes[cIdx];
+          if (ch.struck || ch.cooldown > 0) continue;
+          const dist = Math.hypot(ch.x - rp.x, ch.y - rp.y);
+          if (Math.abs(dist - rp.r) < ch.r + 12 || (prevR <= dist && rp.r >= dist)) {
+            if (rp.chimeHitSet) rp.chimeHitSet.push(cIdx);
+            strikeChime(ch);
           }
         }
       }
@@ -1437,13 +1576,18 @@
       }
     }
 
-    // --- 5. Boat Physics ---
-    if (state.boat) {
-      const b = state.boat;
+    // --- 5. Boat Physics (primary + optional twinBoat) ---
+    const activeBoats = [];
+    if (state.boat) activeBoats.push(state.boat);
+    if (state.twinBoat) activeBoats.push(state.twinBoat);
+
+    if (activeBoats.length > 0) {
       if (state.harborWarnCooldown > 0) state.harborWarnCooldown -= dt;
       const freezeBoat = state.won || (state.endlessData && state.endlessData.ended);
 
-      if (!freezeBoat) {
+      for (let bIdx = 0; bIdx < activeBoats.length; bIdx++) {
+        const b = activeBoats[bIdx];
+        if (!freezeBoat) {
         for (let c = 0; c < (state.def.currents || []).length; c++) {
           const cur = state.def.currents[c];
           if (b.x >= cur.x && b.x <= cur.x + cur.w && b.y >= cur.y && b.y <= cur.y + cur.h) {
@@ -1632,6 +1776,24 @@
           }
         }
 
+        // Hidden Scroll Fragment collection
+        if (state.fragment && !state.fragment.collected) {
+          const fr = state.fragment;
+          if (Math.hypot(b.x - fr.x, b.y - fr.y) < b.r + 20) {
+            fr.collected = true;
+            spawnRipple(state, fr.x, fr.y, {
+              player: false,
+              maxR: 135,
+              speed: 175,
+              alpha: 0.72,
+              color: 'gold'
+            });
+            spawnSplashParticles(state, fr.x, fr.y, 18, '#f0c451', 26, 82);
+            pushFloatingText(fr.x, fr.y - 16, '拾得诗笺 · ' + fr.title, '#d68a24');
+            if (cb.onFragmentCollect) cb.onFragmentCollect(fr);
+          }
+        }
+
         for (let lIdx = 0; lIdx < state.lotuses.length; lIdx++) {
           const l = state.lotuses[lIdx];
           if (!l.movable) continue;
@@ -1701,12 +1863,111 @@
           }
         }
 
-        if (state.def.harbor && !state.endless) {
-          const h = state.def.harbor;
-          if (Math.hypot(b.x - h.x, b.y - h.y) < h.r + 8) {
-            if (state.collectedCount === state.petals.length) {
+        }
+
+        if (state.won) {
+          const dockH = (b.isTwin && state.def.twinHarbor) ? state.def.twinHarbor : state.def.harbor;
+          if (dockH) {
+            b.x += (dockH.x - b.x) * dt * 2.4;
+            b.y += (dockH.y - b.y) * dt * 2.4;
+            b.vx *= 0.9;
+            b.vy *= 0.9;
+          }
+        }
+
+        const wakeSpd = Math.hypot(b.vx, b.vy);
+        b.wakeTimer += dt;
+        if (wakeSpd > 10 && b.wakeTimer > 0.045) {
+          b.wakeTimer = 0;
+          const sternX = b.x - Math.cos(b.angle) * 16;
+          const sternY = b.y - Math.sin(b.angle) * 16;
+          b.wake.push({
+            x: sternX,
+            y: sternY,
+            px: -Math.sin(b.angle),
+            py: Math.cos(b.angle),
+            spread: 4,
+            alpha: Math.min(0.42, wakeSpd / 220),
+            age: 0
+          });
+        }
+        for (let wi = b.wake.length - 1; wi >= 0; wi--) {
+          const w = b.wake[wi];
+          w.age += dt;
+          w.spread += dt * 16;
+          w.alpha -= dt * 0.24;
+          if (w.alpha <= 0) b.wake.splice(wi, 1);
+        }
+      }
+
+      // Soft boat-to-boat elastic bump in Twin Boat mode
+      if (!freezeBoat && state.boat && state.twinBoat) {
+        const b1 = state.boat;
+        const b2 = state.twinBoat;
+        const dx = b2.x - b1.x;
+        const dy = b2.y - b1.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = b1.r + b2.r + 2;
+        if (dist < minDist && dist > 0.001) {
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = (minDist - dist) * 0.5;
+          b1.x -= nx * overlap;
+          b1.y -= ny * overlap;
+          b2.x += nx * overlap;
+          b2.y += ny * overlap;
+          const rvx = b2.vx - b1.vx;
+          const rvy = b2.vy - b1.vy;
+          const vn = rvx * nx + rvy * ny;
+          if (vn < 0) {
+            const imp = -0.82 * vn;
+            b1.vx -= imp * nx;
+            b1.vy -= imp * ny;
+            b2.vx += imp * nx;
+            b2.vy += imp * ny;
+          }
+        }
+      }
+
+      // Harbor docking check (supports both single harbor and twin harbors)
+      if (!freezeBoat && state.def.harbor && !state.endless) {
+        const h1 = state.def.harbor;
+        const h2 = state.def.twinHarbor;
+        const allPetals = state.collectedCount === state.petals.length;
+
+        if (state.twinBoat && h2) {
+          const b1InH1 = Math.hypot(state.boat.x - h1.x, state.boat.y - h1.y) < h1.r + 12;
+          const b1InH2 = Math.hypot(state.boat.x - h2.x, state.boat.y - h2.y) < h2.r + 12;
+          const b2InH1 = Math.hypot(state.twinBoat.x - h1.x, state.twinBoat.y - h1.y) < h1.r + 12;
+          const b2InH2 = Math.hypot(state.twinBoat.x - h2.x, state.twinBoat.y - h2.y) < h2.r + 12;
+          const bothDocked = (b1InH1 && b2InH2) || (b1InH2 && b2InH1);
+          const anyDocked = b1InH1 || b1InH2 || b2InH1 || b2InH2;
+
+          // Gentle harbor magnetism when one boat is already parked waiting for its twin
+          if (b1InH1) { state.boat.vx *= 0.92; state.boat.vy *= 0.92; }
+          else if (b1InH2) { state.boat.vx *= 0.92; state.boat.vy *= 0.92; }
+          if (b2InH1) { state.twinBoat.vx *= 0.92; state.twinBoat.vy *= 0.92; }
+          else if (b2InH2) { state.twinBoat.vx *= 0.92; state.twinBoat.vy *= 0.92; }
+
+          if (bothDocked) {
+            if (allPetals) {
               state.won = true;
-              spawnPetalBurst(state, h.x, h.y, false);
+              spawnPetalBurst(state, h1.x, h1.y, false);
+              spawnPetalBurst(state, h2.x, h2.y, false);
+              if (cb.onWin) cb.onWin();
+            } else if (state.harborWarnCooldown <= 0) {
+              state.harborWarnCooldown = 2.6;
+              if (cb.onHarborLocked) cb.onHarborLocked();
+            }
+          } else if (anyDocked && !allPetals && state.harborWarnCooldown <= 0) {
+            state.harborWarnCooldown = 3.2;
+            if (cb.onHarborLocked) cb.onHarborLocked();
+          }
+        } else if (state.boat) {
+          if (Math.hypot(state.boat.x - h1.x, state.boat.y - h1.y) < h1.r + 8) {
+            if (allPetals) {
+              state.won = true;
+              spawnPetalBurst(state, h1.x, h1.y, false);
               if (cb.onWin) cb.onWin();
             } else if (state.harborWarnCooldown <= 0) {
               state.harborWarnCooldown = 2.6;
@@ -1714,36 +1975,6 @@
             }
           }
         }
-      } else if (state.won && state.def.harbor) {
-        const h = state.def.harbor;
-        b.x += (h.x - b.x) * dt * 2.4;
-        b.y += (h.y - b.y) * dt * 2.4;
-        b.vx *= 0.9;
-        b.vy *= 0.9;
-      }
-
-      const wakeSpd = Math.hypot(b.vx, b.vy);
-      b.wakeTimer += dt;
-      if (wakeSpd > 10 && b.wakeTimer > 0.045) {
-        b.wakeTimer = 0;
-        const sternX = b.x - Math.cos(b.angle) * 16;
-        const sternY = b.y - Math.sin(b.angle) * 16;
-        b.wake.push({
-          x: sternX,
-          y: sternY,
-          px: -Math.sin(b.angle),
-          py: Math.cos(b.angle),
-          spread: 4,
-          alpha: Math.min(0.42, wakeSpd / 220),
-          age: 0
-        });
-      }
-      for (let i = b.wake.length - 1; i >= 0; i--) {
-        const w = b.wake[i];
-        w.age += dt;
-        w.spread += dt * 16;
-        w.alpha -= dt * 0.24;
-        if (w.alpha <= 0) b.wake.splice(i, 1);
       }
     }
 

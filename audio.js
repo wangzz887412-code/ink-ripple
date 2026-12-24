@@ -1232,6 +1232,73 @@
     }
   };
 
+  // Bronze Pentatonic Chime (编钟) — ordered pure bell or muted dissonant reset
+  SoundEngine.prototype.playChimeStrike = function (order, isCorrect, normX) {
+    var c = this.ensure();
+    if (!c || this.muted) return;
+    var scale = SCALES[this.scaleMode] || SCALES.gong;
+    var now = c.currentTime;
+    var pan = (clamp(normX !== undefined ? normX : 0.5, 0, 1) - 0.5) * 1.1;
+
+    if (isCorrect) {
+      var idx = clamp(5 + ((order || 1) - 1) * 2, 0, scale.length - 1);
+      var base = scale[idx];
+      [1, 2.0, 2.98].forEach(function (ratio, i) {
+        var osc = c.createOscillator();
+        var env = c.createGain();
+        var dur = i === 0 ? 1.1 : (i === 1 ? 0.65 : 0.35);
+        osc.type = i === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(base * ratio, now);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(i === 0 ? 0.18 : 0.06 / i, now + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(env);
+        this._routeOutput(env, pan, true);
+        osc.start(now);
+        osc.stop(now + dur + 0.04);
+      }, this);
+    } else {
+      // Muted wooden-bronze dissonance for out-of-order reset
+      [215, 232].forEach(function (freq) {
+        var osc = c.createOscillator();
+        var env = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.86, now + 0.24);
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.09, now + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        osc.connect(env);
+        this._routeOutput(env, pan, false);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }, this);
+    }
+  };
+
+  // Hidden Scroll Fragment collected: shimmering ascending pentatonic gliss
+  SoundEngine.prototype.playFragmentCollect = function () {
+    var c = this.ensure();
+    if (!c || this.muted) return;
+    var scale = SCALES[this.scaleMode] || SCALES.gong;
+    var now = c.currentTime;
+    var seq = [8, 10, 12, 14];
+    for (var i = 0; i < seq.length; i++) {
+      var t = now + i * 0.055;
+      var osc = c.createOscillator();
+      var env = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(scale[clamp(seq[i], 0, scale.length - 1)], t);
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.095, t + 0.012);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+      osc.connect(env);
+      this._routeOutput(env, (i - 1.5) * 0.22, true);
+      osc.start(t);
+      osc.stop(t + 0.68);
+    }
+  };
+
   InkRipple.SoundEngine = SoundEngine;
 
   if (typeof module !== 'undefined' && module.exports) {

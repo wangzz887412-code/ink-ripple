@@ -134,6 +134,10 @@
     </header>
 
     <nav class="level-bar-wrap" aria-label="关卡与模式选择">
+      <button type="button" class="mode-btn dir-trigger-btn" id="btn-directory" title="展开画卷目录总览（查看评级、诗笺与解锁进度）">
+        <span>画卷目录</span>
+        <span class="dir-progress-pill" id="dir-progress-pill">0/11</span>
+      </button>
       <div class="level-bar" id="level-bar"></div>
       <div class="mode-bar" id="mode-bar">
         <button type="button" class="mode-btn" id="btn-mode-daily" title="每日固定种子谜题">每日一卷</button>
@@ -201,6 +205,13 @@
         <!-- Toast notification -->
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+        <!-- Ink-Replay Floating Bar -->
+        <div class="replay-bar is-hidden" id="replay-bar" role="status">
+          <span class="replay-dot" aria-hidden="true"></span>
+          <span id="replay-status-text">墨迹重绘中…</span>
+          <button type="button" class="replay-back-btn" id="btn-replay-back">返回结算</button>
+        </div>
+
         <!-- Bottom subtle hint bar -->
         <div class="hint-bar" id="hint-bar">
           <span class="hint-tag" id="hint-tag">点水成澜</span>
@@ -239,6 +250,7 @@
             </div>
 
             <div class="modal-actions">
+              <button type="button" class="btn-secondary" id="btn-modal-replay-trail" title="按2倍速重绘本局墨迹航线">墨迹回放</button>
               <button type="button" class="btn-secondary" id="btn-modal-export">拓印存画</button>
               <button type="button" class="btn-secondary" id="btn-modal-replay">再渡一次</button>
               <button type="button" class="btn-primary" id="btn-modal-next">下一关 →</button>
@@ -246,17 +258,42 @@
           </div>
         </div>
 
-        <!-- Achievement Seals Modal -->
+        <!-- Scroll Directory Modal (画卷目录) -->
+        <div class="modal-backdrop" id="directory-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="directory-title">
+          <div class="modal-card directory-modal-card">
+            <div class="seals-modal-header">
+              <div>
+                <h2 class="modal-title seals-modal-title" id="directory-title">画卷目录</h2>
+                <p class="seals-modal-sub" id="directory-summary">已渡 0/11 卷 · 拾得诗笺 0/11 · 绝妙 0 卷</p>
+              </div>
+              <div class="dir-header-actions">
+                <button type="button" class="toggle-chip" id="btn-toggle-progressive" aria-pressed="false" title="开启后需通关前一关才解锁下一关">
+                  <span class="chip-dot" aria-hidden="true"></span>
+                  <span id="progressive-label">顺序闯关：关</span>
+                </button>
+                <button type="button" class="icon-btn" id="btn-directory-close" aria-label="关闭画卷目录">关闭</button>
+              </div>
+            </div>
+            <div class="directory-grid" id="directory-grid"></div>
+          </div>
+        </div>
+
+        <!-- Achievement Seals & Scroll Fragments Modal -->
         <div class="modal-backdrop" id="seals-modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="seals-title">
           <div class="modal-card seals-modal-card">
             <div class="seals-modal-header">
               <div>
-                <h2 class="modal-title seals-modal-title" id="seals-title">朱砂印章簿</h2>
-                <p class="seals-modal-sub" id="seals-modal-sub">已获 0 / 8 方雅印</p>
+                <h2 class="modal-title seals-modal-title" id="seals-title">藏珍阁 · 印章与诗笺</h2>
+                <p class="seals-modal-sub" id="seals-modal-sub">已获 0 / 8 方雅印 · 残页诗笺 0 / 11</p>
               </div>
-              <button type="button" class="icon-btn" id="btn-seals-close" aria-label="关闭印章簿">关闭</button>
+              <button type="button" class="icon-btn" id="btn-seals-close" aria-label="关闭藏珍阁">关闭</button>
+            </div>
+            <div class="collection-tabs" role="tablist">
+              <button type="button" class="col-tab active" id="tab-seals" role="tab" aria-selected="true">朱砂印章簿</button>
+              <button type="button" class="col-tab" id="tab-fragments" role="tab" aria-selected="false">残页诗笺录</button>
             </div>
             <div class="seals-grid" id="seals-grid"></div>
+            <div class="fragments-grid is-hidden" id="fragments-grid"></div>
           </div>
         </div>
       </div>

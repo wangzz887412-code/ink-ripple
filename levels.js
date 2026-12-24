@@ -34,6 +34,8 @@
       hint: '轻点激起小涟，长按蓄力大波；推舟拾尽落花，亦可观游鲤戏水',
       poem: '一叶扁舟随墨去，清风微动水纹开',
       sealText: '初渡',
+      mechanicTag: '初试',
+      fragment: { id: 'frag-0', x: 760, y: 120, title: '初渡手记', verse: '落墨成涟，初见一叶轻舟浮于清波。' },
       start: { x: 118, y: 280, angle: 0 },
       harbor: { x: 845, y: 280, r: 38 },
       petals: [
@@ -69,6 +71,8 @@
       hint: '双鲤穿石戏花，轻涟可引鱼近，重波可惊鱼避，巧借石壁回弹',
       poem: '曲溪回转石生烟，双鲤衔红落画船',
       sealText: '鱼戏',
+      mechanicTag: '锦鲤',
+      fragment: { id: 'frag-1', x: 205, y: 245, title: '曲溪观鱼', verse: '双鲤戏红瓣，水底墨影随波缓转。' },
       start: { x: 115, y: 445, angle: -0.3 },
       harbor: { x: 850, y: 125, r: 38 },
       petals: [
@@ -109,6 +113,8 @@
       hint: '清风拂水、溪流顺送，顺势蓄波可一苇渡溪，留心落花随风微移',
       poem: '落花有意随流水，轻棹乘风过浅滩',
       sealText: '随流',
+      mechanicTag: '清风',
+      fragment: { id: 'frag-2', x: 830, y: 235, title: '乘风记', verse: '顺溪而下不必费力，一缕清风抵千桨。' },
       start: { x: 110, y: 145, angle: 0.1 },
       harbor: { x: 845, y: 415, r: 38 },
       petals: [
@@ -150,6 +156,8 @@
       hint: '微雨打萍，浮荷可被墨波与船身轻轻推开；点荷如珠落玉盘',
       poem: '烟雨朦胧青萍动，细雨敲荷碎玉声',
       sealText: '烟雨',
+      mechanicTag: '浮萍',
+      fragment: { id: 'frag-3', x: 465, y: 110, title: '听雨录', verse: '细雨打青萍，如珠落玉盘声声入耳。' },
       start: { x: 110, y: 280, angle: 0 },
       harbor: { x: 850, y: 280, r: 38 },
       petals: [
@@ -190,6 +198,8 @@
       hint: '月夜江心墨涡缓旋，顺切线借力绕拾落花，莫与旋流硬抗',
       poem: '月照江心回墨浪，一盏孤灯引渡头',
       sealText: '夜渡',
+      mechanicTag: '漩涡',
+      fragment: { id: 'frag-4', x: 480, y: 500, title: '江心月', verse: '江心墨涡虽深，借切线之力反可御风而行。' },
       start: { x: 105, y: 280, angle: 0 },
       harbor: { x: 855, y: 280, r: 38 },
       petals: [
@@ -232,6 +242,8 @@
       hint: '流、涡、风与三鲤同聚渡津；善用长按蓄波破浪，步步为营',
       poem: '长风破浪三鲤跃，万里津头见远灯',
       sealText: '跃津',
+      mechanicTag: '综合',
+      fragment: { id: 'frag-5', x: 835, y: 365, title: '津头灯', verse: '风流涡鱼齐聚渡口，唯静心者可见灯火。' },
       start: { x: 105, y: 435, angle: -0.25 },
       harbor: { x: 855, y: 125, r: 38 },
       petals: [
@@ -276,6 +288,8 @@
       hint: '水波触及青玉回声石会激起二次共振涟漪，巧借回声隔石推舟',
       poem: '空谷清音传玉磬，一澜回荡渡重山',
       sealText: '回声',
+      mechanicTag: '回声石',
+      fragment: { id: 'frag-6', x: 185, y: 295, title: '空谷玉音', verse: '清波触玉而生回响，隔山亦可推舟。' },
       start: { x: 112, y: 425, angle: -0.2 },
       harbor: { x: 850, y: 140, r: 38 },
       petals: [
@@ -317,6 +331,8 @@
       hint: '墨竹闸门封锁渡口，以水波点亮两座水中引路石灯，竹闸自散',
       poem: '烟波双灯明古渡，墨竹轻开见归舟',
       sealText: '开闸',
+      mechanicTag: '石灯闸',
+      fragment: { id: 'frag-7', x: 255, y: 465, title: '古渡明灯', verse: '双灯映水，封津之墨竹遂化清岚散去。' },
       start: { x: 115, y: 280, angle: 0 },
       harbor: { x: 855, y: 280, r: 38 },
       petals: [
@@ -364,6 +380,8 @@
       hint: '月夜星澜，先借回声与漩涡点亮双灯破墨关，再破浪入渡口',
       poem: '星沉玉关千重浪，一灯破墨照归帆',
       sealText: '玉关',
+      mechanicTag: '雪夜关',
+      fragment: { id: 'frag-8', x: 475, y: 90, title: '飞雪破关', verse: '寒雪漫江，唯灯火与玉石共鸣指引归途。' },
       start: { x: 108, y: 430, angle: -0.25 },
       harbor: { x: 855, y: 145, r: 38 },
       petals: [
@@ -404,6 +422,103 @@
     },
     {
       id: 9,
+      shortName: '十·编钟鸣涧',
+      name: '编钟鸣涧',
+      zen: false,
+      par: 9,
+      scaleMode: 'gong',
+      defaultTheme: 'mist',
+      defaultWeather: 'calm',
+      hint: '依「宫→商→角」顺序以水波依次敲响水中青铜编钟，乐成则墨闸洞开',
+      poem: '宫商角羽鸣清涧，一曲水云开玉门',
+      sealText: '编钟',
+      mechanicTag: '五声编钟',
+      fragment: { id: 'frag-9', x: 485, y: 485, title: '清涧雅乐', verse: '礼乐寓于水波，循宫商角之序方得开门清韵。' },
+      start: { x: 110, y: 285, angle: 0 },
+      harbor: { x: 855, y: 280, r: 38 },
+      petals: [
+        { x: 270, y: 285 },
+        { x: 465, y: 245 },
+        { x: 635, y: 315 },
+        { x: 775, y: 280 }
+      ],
+      rocks: [
+        { x: 355, y: 430, r: 42, seed: 317 },
+        { x: 560, y: 120, r: 40, seed: 331 },
+        { x: 705, y: 95, r: 40, seed: 337 },
+        { x: 705, y: 465, r: 40, seed: 347 }
+      ],
+      echoStones: [
+        { x: 505, y: 355, r: 23 }
+      ],
+      lanterns: [],
+      chimes: [
+        { id: 'c1', order: 1, label: '宫', x: 255, y: 145, r: 22, gateId: 'cg1' },
+        { id: 'c2', order: 2, label: '商', x: 455, y: 125, r: 22, gateId: 'cg1' },
+        { id: 'c3', order: 3, label: '角', x: 595, y: 425, r: 22, gateId: 'cg1' }
+      ],
+      gates: [
+        { id: 'cg1', x1: 705, y1: 140, x2: 705, y2: 420 }
+      ],
+      lotuses: [
+        { x: 175, y: 445, r: 26, angle: 0.9, movable: false },
+        { x: 390, y: 295, r: 24, angle: 2.2, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 355, y: 215, angle: 0.4, size: 14, variant: 1 },
+        { x: 590, y: 245, angle: -2.1, size: 13.5, variant: 3 }
+      ]
+    },
+    {
+      id: 10,
+      shortName: '十一·双舟并渡',
+      name: '双舟并渡',
+      zen: false,
+      par: 10,
+      scaleMode: 'yu',
+      defaultTheme: 'moon',
+      defaultWeather: 'petals',
+      hint: '双舟同受一水涟漪，巧选落波点并驱双舟拾尽落花，齐泊南北双渡口',
+      poem: '双舟并影渡清波，两盏渔灯共月明',
+      sealText: '双渡',
+      mechanicTag: '双舟并渡',
+      fragment: { id: 'frag-10', x: 480, y: 280, title: '双影归灯', verse: '同舟共济易，双舟同波难；一涟分南北，灯火共团圆。' },
+      start: { x: 118, y: 165, angle: 0.08 },
+      twinStart: { x: 118, y: 395, angle: -0.08 },
+      harbor: { x: 848, y: 160, r: 38 },
+      twinHarbor: { x: 848, y: 400, r: 38 },
+      petals: [
+        { x: 315, y: 155 },
+        { x: 315, y: 405 },
+        { x: 645, y: 165 },
+        { x: 645, y: 395 }
+      ],
+      rocks: [
+        { x: 480, y: 120, r: 34, seed: 353 },
+        { x: 480, y: 440, r: 34, seed: 359 }
+      ],
+      echoStones: [
+        { x: 255, y: 280, r: 24 },
+        { x: 705, y: 280, r: 24 }
+      ],
+      lanterns: [],
+      chimes: [],
+      gates: [],
+      lotuses: [
+        { x: 165, y: 280, r: 24, angle: 0.5, movable: true },
+        { x: 795, y: 280, r: 24, angle: 2.6, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 420, y: 235, angle: 0.5, size: 13.5, variant: 2 },
+        { x: 540, y: 325, angle: -2.4, size: 14, variant: 0 }
+      ]
+    },
+    {
+      id: 11,
       shortName: '禅·自由戏水',
       name: '禅意自由戏水',
       zen: true,
@@ -411,9 +526,10 @@
       scaleMode: 'yu',
       defaultTheme: 'paper',
       defaultWeather: 'calm',
-      hint: '无拘无束 · 轻点引鲤相随，触回声石听玉磬清音，随时切换晴宣/烟雨/月夜',
+      hint: '无拘无束 · 可自由切换画境与天象，轻点引鲤相随，触回声石听玉磬清音',
       poem: '鱼戏新荷动，墨开清韵长',
       sealText: '禅意',
+      mechanicTag: '自由',
       start: null,
       harbor: null,
       petals: [],
@@ -425,6 +541,7 @@
         { x: 480, y: 280, r: 24 }
       ],
       lanterns: [],
+      chimes: [],
       gates: [],
       lotuses: [
         { x: 215, y: 165, r: 34, angle: 0.6, movable: false },
