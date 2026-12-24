@@ -184,6 +184,59 @@
   var lastFrameTime = 0;
   var lastEnvKey = '';
   var lastWinComment = '';
+  var tutorialStep = 0; // 0 = inactive, 1 = click behind boat, 2 = collect petal, 3 = sail to harbor
+  var tutorialEndTimer = 0;
+
+  function worldToViewport(wx, wy) {
+    var rect = canvas.getBoundingClientRect();
+    return {
+      x: rect.left + (wx / WORLD_W) * (rect.width || WORLD_W),
+      y: rect.top + (wy / WORLD_H) * (rect.height || WORLD_H)
+    };
+  }
+
+  function clearLevel1Tutorial() {
+    tutorialStep = 0;
+    if (tutorialEndTimer) {
+      window.clearTimeout(tutorialEndTimer);
+      tutorialEndTimer = 0;
+    }
+    if (poet && typeof poet.endGuide === 'function') poet.endGuide();
+  }
+
+  function startLevel1Tutorial() {
+    if (!poet || typeof poet.guideTo !== 'function' || !state || !state.def || state.def.id !== 0 || currentMode !== 'story') {
+      clearLevel1Tutorial();
+      return;
+    }
+    if (introPhase !== 'done') return;
+    tutorialStep = 1;
+    var bx = state.boat ? Math.max(60, state.boat.x - 56) : 90;
+    var by = state.boat ? state.boat.y + 42 : 320;
+    var pt = worldToViewport(bx, by);
+    poet.guideTo(pt.x, pt.y, '第一步：轻点小舟后方水面，荡起微澜推舟前行！');
+  }
+
+  function advanceLevel1Tutorial(trigger) {
+    if (!poet || typeof poet.guideTo !== 'function' || !state || !state.def || state.def.id !== 0 || currentMode !== 'story') return;
+    if (tutorialStep === 1 && trigger === 'ripple') {
+      tutorialStep = 2;
+      var p0 = state.petals && state.petals.find(function (p) { return !p.collected; });
+      var pt = worldToViewport(p0 ? p0.x : 315, p0 ? p0.y + 42 : 270);
+      poet.guideTo(pt.x, pt.y, '妙哉！第二步：试着长按水面蓄力，放出清波或惊涛，拾取这朵落花！');
+    } else if (tutorialStep === 2 && trigger === 'petal') {
+      tutorialStep = 3;
+      var h = state.def.harbor || { x: 845, y: 280 };
+      var pt2 = worldToViewport(h.x - 45, h.y + 48);
+      poet.guideTo(pt2.x, pt2.y, '最后一步：收齐剩余落花，引轻舟泊入灯火渡口即算大功告成！');
+      if (tutorialEndTimer) window.clearTimeout(tutorialEndTimer);
+      tutorialEndTimer = window.setTimeout(function () {
+        if (tutorialStep === 3) clearLevel1Tutorial();
+      }, 6000);
+    } else if (trigger === 'win') {
+      clearLevel1Tutorial();
+    }
+  }
 
   function loadProgress() {
     try {
@@ -1037,6 +1090,11 @@
     buildLevelBar();
     updateHud();
     triggerSceneTransition();
+    if (def.id === 0 && mode === 'story' && introPhase === 'done') {
+      window.setTimeout(startLevel1Tutorial, 350);
+    } else {
+      clearLevel1Tutorial();
+    }
   }
 
   function loadLevel(index, keepTheme) {
@@ -1271,6 +1329,7 @@
       sound.playRipple(x / WORLD_W, y / WORLD_H, power, surface, Boolean(state.zen));
     }
 
+    advanceLevel1Tutorial('ripple');
     runAchievementCheck();
     updateHud();
   }
@@ -1643,6 +1702,9 @@
         introScreen.setAttribute('aria-hidden', 'true');
       }
       document.body.classList.remove('intro-active');
+      if (state && state.def && state.def.id === 0 && currentMode === 'story') {
+        window.setTimeout(startLevel1Tutorial, 400);
+      }
     }, 1160);
   }
 
@@ -1835,8 +1897,24 @@
       if (sound && typeof sound.playPetal === 'function') {
         sound.playPetal(Math.max(0, (collectedCount || 1) - 1));
       }
+      advanceLevel1Tutorial('petal');
       runAchievementCheck();
       updateHud();
+    },
+    onRandomEvent: function (kind) {
+      var msgs = {
+        bonusLotus: '奇遇 · 金莲浮波！拾之可减一步涟漪',
+        rogueWave: '奇遇 · 水面忽起无主清波',
+        koiGift: '奇遇 · 锦鲤嬉水轻推落花',
+        inkButterfly: '奇遇 · 朱砂墨蝶引路'
+      };
+      if (msgs[kind]) showToast(msgs[kind]);
+      if (kind === 'bonusLotus' && sound && typeof sound.playFragmentCollect === 'function') {
+        sound.playFragmentCollect();
+      }
+      if (poet && typeof poet.react === 'function' && kind === 'bonusLotus') {
+        poet.react('golden', {});
+      }
     },
     onGoldenPetal: function () {
       if (sound && typeof sound.playGoldenPetal === 'function') {
@@ -1919,6 +1997,7 @@
       showToast('尚有落花未拾，请先收齐水面落花再泊岸');
     },
     onWin: function () {
+      advanceLevel1Tutorial('win');
       if (sound && typeof sound.playWin === 'function') {
         sound.playWin();
       }

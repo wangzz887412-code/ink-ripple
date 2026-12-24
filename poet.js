@@ -93,6 +93,19 @@
     '待我整整衣襟，继续逍遥！'
   ];
 
+  const TEASE_QUIPS = [
+    '兄台且慢！让太白瞧瞧你要点哪儿～',
+    '哈哈，挡你一笔，先陪太白浮一大白！',
+    '鼠标停在这儿作甚？且看太白舞剑！',
+    '嘿嘿，被我拦住啦！点我我就让开～'
+  ];
+
+  const JUMPSCARE_QUIPS = [
+    '喂——兄台睡着了不成？！酒都温凉啦，快点水面推舟呀！',
+    '发什么呆呢！太白凑近瞧瞧你还在不在——！',
+    '半晌不动一笔，莫非在等太白替你划船？快醒醒！'
+  ];
+
   const CLICK_POEMS_BY_ACTION = {
     recite: RECITE_POEMS,
     drink:  DRINK_POEMS,
@@ -250,6 +263,17 @@
       this.lastScrollReactAt = 0;
       this.clickTimestamps = [];
 
+      // Proactive interaction: cursor teasing, idle giant jumpscare, and Level 1 guided tutorial
+      this.mouseX = 0;
+      this.mouseY = 0;
+      this.hasMouse = false;
+      this.lastActivityAt = Date.now();
+      this.teaseCooldown = 14 + Math.random() * 6;
+      this.isTeasing = false;
+      this.isJumpscare = false;
+      this.idleThresholdMs = 26000;
+      this.tutorialActive = false;
+
       // Floating motes (dust/wine/poem/petals/ink-cloud)
       this.motes = [];
       this.moteSpawnCd = 0;
@@ -261,6 +285,8 @@
       this._onResizeBound = this._handleResize.bind(this);
       this._onPointerMoveBound = this._handlePointerMove.bind(this);
       this._onPointerUpBound = this._handlePointerUp.bind(this);
+      this._onGlobalMoveBound = this._handleGlobalActivity.bind(this);
+      this._onGlobalKeyBound = this._handleGlobalKey.bind(this);
 
       if (typeof document !== 'undefined' && document.body) {
         this._buildDOM();
@@ -271,6 +297,9 @@
 
         global.addEventListener('scroll', this._onScrollBound, { passive: true });
         global.addEventListener('resize', this._onResizeBound, { passive: true });
+        global.addEventListener('pointermove', this._onGlobalMoveBound, { passive: true });
+        global.addEventListener('pointerdown', this._onGlobalMoveBound, { passive: true });
+        global.addEventListener('keydown', this._onGlobalKeyBound, { passive: true });
 
         this.lastFrame = (typeof performance !== 'undefined' ? performance.now() : Date.now());
         this._loop(this.lastFrame);
@@ -471,6 +500,59 @@
             border-left: inherit;
             border-top: inherit;
           }
+          .ink-poet-jumpscare {
+            position: fixed;
+            inset: 0;
+            z-index: 8800;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 24px 16px 0;
+            background: radial-gradient(circle at 50% 62%, rgba(28, 22, 16, 0.25), rgba(16, 12, 8, 0.56));
+            backdrop-filter: blur(3px);
+            -webkit-backdrop-filter: blur(3px);
+            opacity: 0;
+            pointer-events: none;
+            cursor: pointer;
+            transition: opacity 0.28s ease;
+          }
+          .ink-poet-jumpscare.is-open {
+            opacity: 1;
+            pointer-events: auto;
+          }
+          .ink-poet-jumpscare-bubble {
+            max-width: min(560px, 90vw);
+            padding: 14px 22px;
+            margin-bottom: 12px;
+            border-radius: 18px;
+            background: rgba(252, 247, 236, 0.96);
+            border: 2px solid #b53a2d;
+            color: #241e18;
+            font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", serif;
+            font-size: clamp(18px, 3vw, 24px);
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.5;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.34);
+            transform: scale(0.84) translateY(24px);
+            transition: transform 0.38s cubic-bezier(0.22, 1.38, 0.36, 1);
+          }
+          .ink-poet-jumpscare.is-open .ink-poet-jumpscare-bubble {
+            transform: scale(1) translateY(0);
+          }
+          .ink-poet-jumpscare-img {
+            height: min(68vh, 560px);
+            width: auto;
+            max-width: 92vw;
+            object-fit: contain;
+            filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.45));
+            transform: translateY(115%) scale(0.75);
+            transition: transform 0.42s cubic-bezier(0.22, 1.32, 0.36, 1);
+          }
+          .ink-poet-jumpscare.is-open .ink-poet-jumpscare-img {
+            transform: translateY(6%) scale(1.04);
+          }
           @media (max-width: 640px) {
             .ink-poet-actor { width: 64px; height: 65px; margin-left: -32px; margin-top: -60px; }
             .ink-poet-sprite { width: 64px; height: 65px; }
@@ -524,9 +606,32 @@
       actor.appendChild(spriteWrap);
       actor.appendChild(motesLayer);
       stage.appendChild(actor);
+
+      // Idle Giant Jumpscare Overlay
+      const jumpscare = document.createElement('div');
+      jumpscare.className = 'ink-poet-jumpscare';
+      jumpscare.setAttribute('role', 'dialog');
+      jumpscare.setAttribute('aria-label', '李白催促互动');
+      const jBubble = document.createElement('div');
+      jBubble.className = 'ink-poet-jumpscare-bubble';
+      const jImg = document.createElement('img');
+      jImg.className = 'ink-poet-jumpscare-img';
+      jImg.alt = '李白突脸';
+      jImg.src = SPRITE_SETS.A.drink;
+      jumpscare.appendChild(jBubble);
+      jumpscare.appendChild(jImg);
+      stage.appendChild(jumpscare);
+      jumpscare.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        this.dismissJumpscare(true);
+      });
+
       document.body.appendChild(stage);
 
       this.stageEl = stage;
+      this.jumpscareEl = jumpscare;
+      this.jumpscareBubbleEl = jBubble;
+      this.jumpscareImgEl = jImg;
       this.actorEl = actor;
       this.shadowEl = shadow;
       this.spriteWrapEl = spriteWrap;
@@ -770,6 +875,72 @@
       this._say(text, duration || 4.0);
     }
 
+    // Guided Tutorial API for Level 1 step-by-step coaching
+    guideTo(viewportX, viewportY, text) {
+      if (!this.visible) return;
+      this.tutorialActive = true;
+      this.isTeasing = false;
+      this.dismissJumpscare(false);
+      const m = this._getMetrics();
+      this.targetX = clamp(m.sx + viewportX, 54, Math.max(60, m.docW - 54));
+      this.targetY = clamp(m.sy + viewportY, 108, Math.max(112, m.docH - 14));
+      this.facing = this.targetX >= this.docX ? 1 : -1;
+      this.state = 'run';
+      this.stateTimer = 999;
+      this.setForm('A', false);
+      this._applySprite('run', false);
+      if (text) this._say(text, 999);
+    }
+
+    endGuide() {
+      if (!this.tutorialActive) return;
+      this.tutorialActive = false;
+      this.teaseCooldown = 14 + Math.random() * 6;
+      this._enterState('walk', 'A');
+    }
+
+    triggerJumpscare() {
+      if (this.isJumpscare || !this.visible || !this.jumpscareEl) return;
+      this.isJumpscare = true;
+      this.isTeasing = false;
+      const line = pick(JUMPSCARE_QUIPS, this.lastLine);
+      if (this.jumpscareBubbleEl) this.jumpscareBubbleEl.textContent = line;
+      if (this.jumpscareImgEl) {
+        this.jumpscareImgEl.src = Math.random() < 0.5 ? SPRITE_SETS.A.drink : SPRITE_SETS.B.recite;
+      }
+      this.jumpscareEl.classList.add('is-open');
+      if (this.onInteract) {
+        try { this.onInteract('run'); } catch (_) {}
+      }
+    }
+
+    dismissJumpscare(withQuip) {
+      if (!this.isJumpscare) return;
+      this.isJumpscare = false;
+      this.lastActivityAt = Date.now();
+      if (this.jumpscareEl) this.jumpscareEl.classList.remove('is-open');
+      if (withQuip) {
+        this._enterState('run', 'A');
+        this._say('嘿嘿，吓着兄台了吧，这就回去！', 3.4);
+      }
+    }
+
+    _handleGlobalActivity(e) {
+      this.lastActivityAt = Date.now();
+      if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+        this.mouseX = e.clientX;
+        this.mouseY = e.clientY;
+        this.hasMouse = true;
+      }
+    }
+
+    _handleGlobalKey() {
+      this.lastActivityAt = Date.now();
+      if (this.isJumpscare) {
+        this.dismissJumpscare(true);
+      }
+    }
+
     react(eventName, detail) {
       if (!this.visible || this.isPicked) return;
       const now = Date.now();
@@ -856,6 +1027,9 @@
         global.removeEventListener('pointermove', this._onPointerMoveBound);
         global.removeEventListener('pointerup', this._onPointerUpBound);
         global.removeEventListener('pointercancel', this._onPointerUpBound);
+        global.removeEventListener('pointermove', this._onGlobalMoveBound);
+        global.removeEventListener('pointerdown', this._onGlobalMoveBound);
+        global.removeEventListener('keydown', this._onGlobalKeyBound);
       }
       if (this.stageEl && this.stageEl.parentNode) {
         this.stageEl.parentNode.removeChild(this.stageEl);
@@ -1045,10 +1219,22 @@
         const speed = this.state === 'run' ? 290 : 78;
 
         if (dist < 10) {
-          const nextAfter = this.state === 'run'
-            ? pick(['idle', 'recite', 'drink'], this.state)
-            : pick(['idle', 'recite', 'drink', 'dance'], this.state);
-          this._enterState(nextAfter);
+          if (this.tutorialActive) {
+            this.state = 'recite';
+            this.stateTimer = 999;
+            this._applySprite('recite', false);
+          } else if (this.isTeasing) {
+            this.isTeasing = false;
+            const pose = Math.random() < 0.5 ? 'drink' : 'dance';
+            this._enterState(pose, 'A');
+            this.stateTimer = 3.6;
+            this._say(pick(TEASE_QUIPS, this.lastLine), 3.6);
+          } else {
+            const nextAfter = this.state === 'run'
+              ? pick(['idle', 'recite', 'drink'], this.state)
+              : pick(['idle', 'recite', 'drink', 'dance'], this.state);
+            this._enterState(nextAfter);
+          }
         } else {
           const step = Math.min(dist, speed * dt);
           this.docX += (dx / dist) * step;
@@ -1059,12 +1245,40 @@
 
       this._updatePositionDOM();
 
-      // Autonomous state transitions (paused while picked up)
-      if (!this.isPicked) {
-        this.stateTimer -= dt;
-        if (this.stateTimer <= 0) {
-          const choices = ['walk', 'walk', 'walk', 'idle', 'recite', 'drink', 'dance'];
-          this._enterState(pick(choices, this.state));
+      // Proactive behaviors (paused during intro, modals, pickup, or tutorial)
+      const inIntro = typeof document !== 'undefined' && document.body && document.body.classList.contains('intro-active');
+      const hasOpenModal = typeof document !== 'undefined' && Boolean(document.querySelector('.modal-backdrop.open'));
+
+      if (!this.isPicked && !this.tutorialActive && !inIntro && !hasOpenModal) {
+        // 1. Idle giant jumpscare after 26s of zero activity
+        if (!this.isJumpscare && Date.now() - this.lastActivityAt >= this.idleThresholdMs) {
+          this.triggerJumpscare();
+        }
+
+        // 2. Playful cursor-chasing nudge every 15-22s
+        if (!this.isJumpscare && !this.isTeasing && this.hasMouse) {
+          this.teaseCooldown -= dt;
+          if (this.teaseCooldown <= 0) {
+            this.teaseCooldown = 16 + Math.random() * 8;
+            const m = this._getMetrics();
+            this.isTeasing = true;
+            this.targetX = clamp(m.sx + this.mouseX, 54, Math.max(60, m.docW - 54));
+            this.targetY = clamp(m.sy + this.mouseY + 34, 108, Math.max(112, m.docH - 14));
+            this.facing = this.targetX >= this.docX ? 1 : -1;
+            this.state = 'run';
+            this.stateTimer = 4.2;
+            this._applySprite('run', true);
+          }
+        }
+
+        // 3. Autonomous state transitions
+        if (!this.isJumpscare) {
+          this.stateTimer -= dt;
+          if (this.stateTimer <= 0) {
+            this.isTeasing = false;
+            const choices = ['walk', 'walk', 'walk', 'idle', 'recite', 'drink', 'dance'];
+            this._enterState(pick(choices, this.state));
+          }
         }
       }
 

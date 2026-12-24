@@ -642,6 +642,9 @@
       petalGuides: [],
       rockSplashes: [],
       chargeMotes: [],
+      butterflies: [],
+      bonusLotus: null,
+      eventTimer: 11 + Math.random() * 6,
       shake: 0,
       streamParticles,
       rainDrops: createRainDrops(56),
@@ -1100,6 +1103,101 @@
         ft.life += dt;
         ft.y -= dt * 26;
         if (ft.life >= ft.maxLife) state.floatingTexts.splice(i, 1);
+      }
+    }
+
+    // --- 0.6 Random Creative Water Events (奇遇事件) ---
+    if (!state.won && !(state.endlessData && state.endlessData.ended)) {
+      if (state.bonusLotus) {
+        const bl = state.bonusLotus;
+        bl.phase += dt * 3.0;
+        bl.life -= dt;
+        if (bl.life <= 0) {
+          state.bonusLotus = null;
+        }
+      }
+
+      if (state.butterflies && state.butterflies.length) {
+        for (let bi = state.butterflies.length - 1; bi >= 0; bi--) {
+          const bf = state.butterflies[bi];
+          bf.t += dt * bf.speed;
+          bf.wingPhase += dt * 24;
+          if (bf.t >= 1) {
+            state.butterflies.splice(bi, 1);
+          } else {
+            const u = 1 - bf.t;
+            bf.x = u * u * bf.sx + 2 * u * bf.t * bf.cx + bf.t * bf.t * bf.tx;
+            bf.y = u * u * bf.sy + 2 * u * bf.t * bf.cy + bf.t * bf.t * bf.ty;
+            bf.angle = Math.atan2(bf.ty - bf.sy, bf.tx - bf.sx);
+          }
+        }
+      }
+
+      if (typeof state.eventTimer === 'number') {
+        state.eventTimer -= dt;
+        if (state.eventTimer <= 0) {
+          state.eventTimer = 13 + Math.random() * 7;
+          const pool = ['rogueWave'];
+          if (!state.bonusLotus && state.boat) pool.push('bonusLotus');
+          if (state.koi && state.koi.length && state.petals.some((p) => !p.collected)) pool.push('koiGift');
+          if (state.boat && (state.petals.some((p) => !p.collected) || state.def.harbor)) pool.push('inkButterfly');
+          const evKind = pool[Math.floor(Math.random() * pool.length)];
+
+          if (evKind === 'bonusLotus') {
+            const occ = state.rocks.map((r) => ({ x: r.x, y: r.y, r: r.r + 30 }));
+            if (state.boat) occ.push({ x: state.boat.x, y: state.boat.y, r: 90 });
+            const pos = findOpenSpot(Math.random, occ, 80, (o) => o.r + 28);
+            state.bonusLotus = { x: pos.x, y: pos.y, r: 18, life: 11, maxLife: 11, phase: 0 };
+            spawnRipple(state, pos.x, pos.y, { player: false, maxR: 92, speed: 140, alpha: 0.55, color: 'gold' });
+            pushFloatingText(pos.x, pos.y - 18, '奇遇 · 金莲浮波', '#d68a24');
+            if (cb.onRandomEvent) cb.onRandomEvent('bonusLotus', state.bonusLotus);
+          } else if (evKind === 'rogueWave') {
+            const rx = 110 + Math.random() * (WORLD_W - 220);
+            const ry = 95 + Math.random() * (WORLD_H - 190);
+            spawnRipple(state, rx, ry, {
+              player: true,
+              isEcho: true,
+              charge: 0.35,
+              maxR: 165,
+              speed: 185,
+              alpha: 0.62,
+              impulseScale: 0.62,
+              color: 'echo'
+            });
+            pushFloatingText(rx, ry - 14, '奇遇 · 忽起微澜', '#3a8b87');
+            if (cb.onRandomEvent) cb.onRandomEvent('rogueWave', { x: rx, y: ry });
+          } else if (evKind === 'koiGift') {
+            const targetPetal = state.petals.find((p) => !p.collected);
+            const k = state.koi[Math.floor(Math.random() * state.koi.length)];
+            if (targetPetal && k) {
+              k.targetAngle = Math.atan2(targetPetal.y - k.y, targetPetal.x - k.x);
+              k.speed = Math.min(130, k.baseSpeed + 55);
+              k.avoidHoldTimer = 0.85;
+              pushFloatingText(k.x, k.y - 16, '奇遇 · 锦鲤送花', '#c64030');
+              if (cb.onRandomEvent) cb.onRandomEvent('koiGift', k);
+            }
+          } else if (evKind === 'inkButterfly') {
+            const uncollected = state.petals.find((p) => !p.collected);
+            const dest = uncollected || state.def.harbor;
+            if (dest && state.boat) {
+              state.butterflies.push({
+                x: state.boat.x,
+                y: state.boat.y,
+                sx: state.boat.x,
+                sy: state.boat.y,
+                tx: dest.x,
+                ty: dest.y,
+                cx: (state.boat.x + dest.x) * 0.5 + (Math.random() - 0.5) * 90,
+                cy: (state.boat.y + dest.y) * 0.5 - 55,
+                t: 0,
+                speed: 0.42,
+                wingPhase: 0,
+                angle: 0
+              });
+              if (cb.onRandomEvent) cb.onRandomEvent('inkButterfly', dest);
+            }
+          }
+        }
       }
     }
 
@@ -1773,6 +1871,24 @@
             if (!lt.lit && Math.hypot(b.x - lt.x, b.y - lt.y) < b.r + lt.r + 12) {
               lightLantern(lt);
             }
+          }
+        }
+
+        // Timed Bonus Golden Lotus (奇遇金莲: -1 ripple in story, +350/+5s in endless)
+        if (state.bonusLotus) {
+          const bl = state.bonusLotus;
+          if (Math.hypot(b.x - bl.x, b.y - bl.y) < b.r + bl.r + 4) {
+            state.bonusLotus = null;
+            spawnPetalBurst(state, bl.x, bl.y, true);
+            if (state.endless && state.endlessData) {
+              state.endlessData.score += 350;
+              state.endlessData.timeLeft = Math.min(75, state.endlessData.timeLeft + 5);
+              pushFloatingText(bl.x, bl.y - 16, '金莲赐福 +350', '#e0a526');
+            } else {
+              if (state.rippleCount > 0) state.rippleCount--;
+              pushFloatingText(bl.x, bl.y - 16, '金莲赐福 · 涟漪 -1', '#e0a526');
+            }
+            if (cb.onGoldenPetal) cb.onGoldenPetal(bl.x, bl.y, state.endlessData);
           }
         }
 

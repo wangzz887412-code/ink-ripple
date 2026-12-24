@@ -3143,6 +3143,67 @@
     ctx.restore();
   };
 
+  Renderer.prototype._drawRandomEvents = function (ctx, state, tok, nowSec) {
+    // 1. Timed Bonus Golden Lotus (奇遇金莲)
+    var bl = state.bonusLotus;
+    if (bl) {
+      var frac = clamp(bl.life / (bl.maxLife || 11), 0, 1);
+      var pulse = 0.5 + 0.5 * Math.sin(nowSec * 5.2);
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+
+      // Golden radial aura
+      var gg = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + pulse * 6);
+      gg.addColorStop(0, 'rgba(255, 232, 132, 0.58)');
+      gg.addColorStop(1, 'rgba(248, 190, 64, 0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath();
+      ctx.arc(0, 0, 32 + pulse * 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Countdown ring
+      ctx.strokeStyle = 'rgba(232, 168, 42, 0.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, -Math.PI * 0.5, -Math.PI * 0.5 + frac * Math.PI * 2);
+      ctx.stroke();
+
+      // 8-petal golden lotus bloom
+      for (var i = 0; i < 8; i++) {
+        ctx.save();
+        ctx.rotate((i / 8) * Math.PI * 2 + nowSec * 0.6);
+        ctx.fillStyle = i % 2 === 0 ? '#fce186' : '#eab13d';
+        ctx.beginPath();
+        ctx.ellipse(7, 0, 7.5, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.fillStyle = '#fff8dc';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Crimson-Gold Ink Butterflies (墨蝶引路)
+    var bfs = state.butterflies || [];
+    for (var b = 0; b < bfs.length; b++) {
+      var bf = bfs[b];
+      var flap = Math.abs(Math.sin(bf.wingPhase || nowSec * 18));
+      ctx.save();
+      ctx.translate(bf.x, bf.y);
+      ctx.rotate(bf.angle || 0);
+      ctx.fillStyle = tok.isDark ? 'rgba(246, 134, 114, 0.85)' : 'rgba(196, 56, 46, 0.82)';
+      ctx.beginPath();
+      ctx.ellipse(-2, -4 * flap - 2, 7, 4.8 * (0.35 + flap * 0.65), -0.3, 0, Math.PI * 2);
+      ctx.ellipse(-2, 4 * flap + 2, 7, 4.8 * (0.35 + flap * 0.65), 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#262422';
+      ctx.fillRect(-5, -1, 10, 2);
+      ctx.restore();
+    }
+  };
+
   Renderer.prototype._drawFloatingTexts = function (ctx, state, tok) {
     var list = state.floatingTexts || [];
     if (!list.length) return;
@@ -3206,9 +3267,10 @@
     // 6. Lotus leaves
     this._drawLotuses(ctx, state, tok, t);
 
-    // 7. Floating crimson & golden lotus petals + hidden scroll fragment
+    // 7. Floating crimson & golden lotus petals + hidden scroll fragment + random water events
     this._drawPetals(ctx, state, tok, t);
     this._drawFragment(ctx, state, tok, t);
+    this._drawRandomEvents(ctx, state, tok, t);
 
     // 8. Harbor lantern & dock
     this._drawHarbor(ctx, state, tok, t);
