@@ -184,6 +184,7 @@
   var lastFrameTime = 0;
   var lastEnvKey = '';
   var lastWinComment = '';
+  var lastStruggleMilestone = 0;
   var tutorialStep = 0; // 0 = inactive, 1 = click behind boat, 2 = collect petal, 3 = sail to harbor
   var tutorialEndTimer = 0;
 
@@ -1048,6 +1049,7 @@
     stopInkReplay(false);
     closeWinModal();
     activePointerId = null;
+    lastStruggleMilestone = 0;
 
     var isFree = Boolean(def.zen || mode === 'editor');
     var targetTheme = (isFree && keepTheme) ? currentTheme : (def.defaultTheme || currentTheme || 'paper');
@@ -1236,6 +1238,7 @@
     isMuted = !isMuted;
     if (sound && typeof sound.ensure === 'function') sound.ensure();
     if (sound && typeof sound.setMuted === 'function') sound.setMuted(isMuted);
+    if (poet && typeof poet.setMuted === 'function') poet.setMuted(isMuted);
     if (btnMute) {
       btnMute.classList.toggle('is-muted', isMuted);
       btnMute.setAttribute('aria-pressed', String(isMuted));
@@ -1330,6 +1333,16 @@
     }
 
     advanceLevel1Tutorial('ripple');
+
+    // Subtle poetic teasing when player uses many ripples above par without finishing
+    if (poet && typeof poet.react === 'function' && state && !state.zen && !state.endless && !state.won && state.def && state.def.par > 0) {
+      var over = (state.rippleCount || 0) - state.def.par;
+      if ((over === 3 || over === 6 || over === 10) && over > lastStruggleMilestone) {
+        lastStruggleMilestone = over;
+        poet.react('struggle', { over: over, ripples: state.rippleCount, par: state.def.par });
+      }
+    }
+
     runAchievementCheck();
     updateHud();
   }

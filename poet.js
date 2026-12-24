@@ -10,22 +10,26 @@
   // =========================================================================
   const SPRITE_SETS = {
     A: {
-      walk:   'assets/libai-walk.png',
-      run:    'assets/libai-walk.png',
-      idle:   'assets/libai-recite.png',
-      drink:  'assets/libai-drink.png',
-      dance:  'assets/libai-dance.png',
-      recite: 'assets/libai-recite.png',
-      picked: 'assets/libai-picked.png'
+      walk:      'assets/libai-walk.png',
+      run:       'assets/libai-sprint.png',
+      idle:      'assets/libai-recite.png',
+      drink:     'assets/libai-drink.png',
+      dance:     'assets/libai-sword.png',
+      sword:     'assets/libai-sword.png',
+      recite:    'assets/libai-recite.png',
+      picked:    'assets/libai-picked.png',
+      jumpscare: 'assets/libai-jumpscare.png'
     },
     B: {
-      walk:   'assets/libai-b-walk.png',
-      run:    'assets/libai-b-walk.png',
-      idle:   'assets/libai-b-recite.png',
-      drink:  'assets/libai-b-drink.png',
-      dance:  'assets/libai-b-dance.png',
-      recite: 'assets/libai-b-recite.png',
-      picked: 'assets/libai-b-walk.png'
+      walk:      'assets/libai-b-walk.png',
+      run:       'assets/libai-sprint.png',
+      idle:      'assets/libai-b-recite.png',
+      drink:     'assets/libai-b-drink.png',
+      dance:     'assets/libai-b-dance.png',
+      sword:     'assets/libai-sword.png',
+      recite:    'assets/libai-b-recite.png',
+      picked:    'assets/libai-b-walk.png',
+      jumpscare: 'assets/libai-jumpscare.png'
     }
   };
 
@@ -105,6 +109,24 @@
     '发什么呆呢！太白凑近瞧瞧你还在不在——！',
     '半晌不动一笔，莫非在等太白替你划船？快醒醒！'
   ];
+
+  const STRUGGLE_LINES = {
+    mild: [
+      '兄台这水波荡得倒挺匀称，只是……渡口好像还在那头哩～',
+      '千金散尽还复来，只是这涟漪步数，怕是要破雅致基准啦～',
+      '莫急莫急，轻舟虽慢，胜在游山玩水好不自在！'
+    ],
+    medium: [
+      '哈哈，兄台莫非是贪恋这江上风景，故意绕着池塘划圈赏荷？',
+      '轻舟虽未过万重山，倒是在这池里画出了一幅好山水！',
+      '兄台这手法，莫非是在池里练太极画圆不成？'
+    ],
+    heavy: [
+      '太白一壶酒都快饮尽了，要不……咱们点个重开，从头再来一局？',
+      '长风破浪会有时——兄台别急，大不了把这池水都拍干便是！',
+      '佩服佩服，连池底的锦鲤都被兄台晃晕啦！'
+    ]
+  };
 
   const CLICK_POEMS_BY_ACTION = {
     recite: RECITE_POEMS,
@@ -220,9 +242,11 @@
       this.theme = 'paper';
       this.visible = true;
 
-      // Sprite box size in logical CSS px
-      this.spriteW = 94;
-      this.spriteH = 96;
+      // Sprite box size in logical CSS px (larger, clearer character presence)
+      this.spriteW = 128;
+      this.spriteH = 130;
+      this.muted = false;
+      this._lastVoiceAt = 0;
 
       // Dual form: 'A' (Q版日常) | 'B' (诗仙高光)
       this.form = 'A';
@@ -361,10 +385,10 @@
             position: fixed;
             left: 0;
             top: 0;
-            width: 94px;
-            height: 96px;
-            margin-left: -47px;
-            margin-top: -88px;
+            width: 128px;
+            height: 130px;
+            margin-left: -64px;
+            margin-top: -120px;
             pointer-events: auto;
             cursor: grab;
             touch-action: none;
@@ -380,10 +404,10 @@
           .ink-poet-shadow {
             position: absolute;
             left: 50%;
-            bottom: 3px;
-            width: 46px;
-            height: 10px;
-            margin-left: -23px;
+            bottom: 4px;
+            width: 62px;
+            height: 12px;
+            margin-left: -31px;
             border-radius: 50%;
             pointer-events: none;
             transition: opacity 0.2s ease;
@@ -401,8 +425,8 @@
           }
           .ink-poet-sprite {
             display: block;
-            width: 94px;
-            height: 96px;
+            width: 128px;
+            height: 130px;
             object-fit: contain;
             pointer-events: none;
             user-select: none;
@@ -454,16 +478,16 @@
           .ink-poet-bubble {
             position: absolute;
             left: 50%;
-            bottom: 98px;
+            bottom: 134px;
             transform: translateX(-50%) translateY(6px) scale(0.94);
-            max-width: min(246px, 74vw);
-            min-width: 112px;
-            padding: 7px 12px;
+            max-width: min(264px, 76vw);
+            min-width: 120px;
+            padding: 8px 13px;
             border-radius: 12px;
             border: 1px solid rgba(92, 74, 52, 0.42);
             font-family: "STKaiti", "Kaiti SC", "KaiTi", "Songti SC", "PingFang SC", serif;
-            font-size: 13px;
-            line-height: 1.45;
+            font-size: 13.5px;
+            line-height: 1.48;
             letter-spacing: 0.03em;
             text-align: center;
             white-space: normal;
@@ -477,7 +501,7 @@
           }
           .ink-poet-bubble.is-below {
             bottom: auto;
-            top: 100px;
+            top: 136px;
           }
           .ink-poet-bubble::after {
             content: "";
@@ -554,12 +578,12 @@
             transform: translateY(6%) scale(1.04);
           }
           @media (max-width: 640px) {
-            .ink-poet-actor { width: 64px; height: 65px; margin-left: -32px; margin-top: -60px; }
-            .ink-poet-sprite { width: 64px; height: 65px; }
-            .ink-poet-shadow { width: 30px; margin-left: -15px; height: 7px; }
-            .ink-poet-motes { left: -46px; top: -48px; }
-            .ink-poet-bubble { bottom: 70px; max-width: min(200px, 66vw); min-width: 92px; font-size: 11.5px; padding: 5px 9px; }
-            .ink-poet-bubble.is-below { top: 72px; }
+            .ink-poet-actor { width: 84px; height: 86px; margin-left: -42px; margin-top: -78px; }
+            .ink-poet-sprite { width: 84px; height: 86px; }
+            .ink-poet-shadow { width: 40px; margin-left: -20px; height: 9px; }
+            .ink-poet-motes { left: -40px; top: -44px; }
+            .ink-poet-bubble { bottom: 90px; max-width: min(210px, 68vw); min-width: 96px; font-size: 12px; padding: 6px 10px; }
+            .ink-poet-bubble.is-below { top: 92px; }
           }
         `;
         document.head.appendChild(style);
@@ -617,7 +641,7 @@
       const jImg = document.createElement('img');
       jImg.className = 'ink-poet-jumpscare-img';
       jImg.alt = '李白突脸';
-      jImg.src = SPRITE_SETS.A.drink;
+      jImg.src = SPRITE_SETS.A.jumpscare;
       jumpscare.appendChild(jBubble);
       jumpscare.appendChild(jImg);
       stage.appendChild(jumpscare);
@@ -693,7 +717,7 @@
         this.lastPointerY = e.clientY;
 
         // Hang right from the pinched white collar peak under the cursor/finger
-        const collarOffset = m.vw <= 640 ? 58 : 85;
+        const collarOffset = m.vw <= 640 ? 78 : 114;
         this.docX = clamp(m.sx + e.clientX, 34, Math.max(42, m.docW - 34));
         this.docY = clamp(m.sy + e.clientY + collarOffset, 68, Math.max(80, m.docH - 6));
 
@@ -810,12 +834,12 @@
 
     _applySprite(stateName, autoForm) {
       if (autoForm) {
-        if (stateName === 'dance') {
-          this.setForm('B', true);
+        if (stateName === 'dance' || stateName === 'sword') {
+          this.setForm(Math.random() < 0.55 ? 'A' : 'B', true);
         } else if (stateName === 'drink') {
-          this.setForm((this.theme === 'moon' || Math.random() < 0.5) ? 'B' : 'A', true);
+          this.setForm((this.theme === 'moon' || Math.random() < 0.45) ? 'B' : 'A', true);
         } else if (stateName === 'recite') {
-          this.setForm((this.theme === 'moon' || Math.random() < 0.6) ? 'B' : 'A', true);
+          this.setForm((this.theme === 'moon' || Math.random() < 0.55) ? 'B' : 'A', true);
         } else if (stateName === 'walk' || stateName === 'idle' || stateName === 'run' || stateName === 'picked') {
           this.setForm('A', true);
         }
@@ -875,6 +899,36 @@
       this._say(text, duration || 4.0);
     }
 
+    setMuted(flag) {
+      this.muted = Boolean(flag);
+      if (this.muted && typeof global.speechSynthesis !== 'undefined') {
+        try { global.speechSynthesis.cancel(); } catch (_) {}
+      }
+    }
+
+    _speakQuote(text) {
+      if (this.muted || !text || typeof global.speechSynthesis === 'undefined' || typeof global.SpeechSynthesisUtterance === 'undefined') {
+        return;
+      }
+      const now = Date.now();
+      if (now - this._lastVoiceAt < 1800) return;
+      this._lastVoiceAt = now;
+      try {
+        global.speechSynthesis.cancel();
+        const utter = new global.SpeechSynthesisUtterance(String(text).replace(/[～—]+/g, '，'));
+        utter.lang = 'zh-CN';
+        utter.rate = 1.06;
+        utter.pitch = 1.12;
+        utter.volume = 0.85;
+        const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
+        const zhVoice = voices.find((v) => v && v.lang && v.lang.toLowerCase().indexOf('zh') === 0);
+        if (zhVoice) utter.voice = zhVoice;
+        global.speechSynthesis.speak(utter);
+      } catch (_) {
+        // Ignore speech synthesis errors on restricted platforms
+      }
+    }
+
     // Guided Tutorial API for Level 1 step-by-step coaching
     guideTo(viewportX, viewportY, text) {
       if (!this.visible) return;
@@ -906,9 +960,10 @@
       const line = pick(JUMPSCARE_QUIPS, this.lastLine);
       if (this.jumpscareBubbleEl) this.jumpscareBubbleEl.textContent = line;
       if (this.jumpscareImgEl) {
-        this.jumpscareImgEl.src = Math.random() < 0.5 ? SPRITE_SETS.A.drink : SPRITE_SETS.B.recite;
+        this.jumpscareImgEl.src = SPRITE_SETS.A.jumpscare;
       }
       this.jumpscareEl.classList.add('is-open');
+      this._speakQuote(line);
       if (this.onInteract) {
         try { this.onInteract('run'); } catch (_) {}
       }
@@ -952,7 +1007,13 @@
       let action = 'recite';
       let forceForm = null;
 
-      if (eventName === 'weather') {
+      if (eventName === 'struggle') {
+        const over = (detail && typeof detail.over === 'number') ? detail.over : 3;
+        const bucket = over >= 10 ? STRUGGLE_LINES.heavy : (over >= 6 ? STRUGGLE_LINES.medium : STRUGGLE_LINES.mild);
+        line = pick(bucket, this.lastLine);
+        action = over >= 10 ? 'drink' : 'recite';
+        forceForm = 'A';
+      } else if (eventName === 'weather') {
         const wList = EVENT_LINES.weather[detail] || EVENT_LINES.weather.calm;
         line = (this.theme === 'moon' && detail === 'calm')
           ? pick(MOON_POEMS, this.lastLine)
@@ -1117,6 +1178,7 @@
       this.bubbleEl.textContent = text;
       this.bubbleEl.classList.add('is-open');
       this.bubbleTimer = duration || 4.0;
+      this._speakQuote(text);
       this._updatePositionDOM();
     }
 
@@ -1160,7 +1222,7 @@
       if (this.bubbleEl) {
         this.bubbleEl.classList.toggle('is-below', vy < (m.vw <= 640 ? 150 : 195));
         const isMobile = m.vw <= 640;
-        const actorHalfW = isMobile ? 32 : 47;
+        const actorHalfW = isMobile ? 42 : 64;
         const estHalfBubble = Math.max(
           isMobile ? 54 : 68,
           Math.min(
