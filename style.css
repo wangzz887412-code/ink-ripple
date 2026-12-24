@@ -1134,8 +1134,12 @@ body.intro-active .ink-poet-bubble {
 }
 
 .directory-modal-card {
-  width: min(740px, 96%);
+  width: min(780px, 96%);
   text-align: left;
+}
+
+.directory-modal-card .seals-modal-sub {
+  white-space: nowrap;
 }
 
 .dir-header-actions {
