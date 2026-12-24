@@ -1110,8 +1110,8 @@
     if (!ctx) return;
     var W = introCanvas.width;
     var H = introCanvas.height;
-    var t = elapsedMs / 1000;
-    var prog = Math.min(1, elapsedMs / INTRO_DURATION_MS);
+    var t = Math.max(0, elapsedMs) / 1000;
+    var prog = Math.min(1, Math.max(0, elapsedMs) / INTRO_DURATION_MS);
 
     // Warm Xuan paper base
     var bg = ctx.createLinearGradient(0, 0, W, H);
@@ -1151,7 +1151,7 @@
 
     // Soft ink bloom center dot in Act 1
     if (t < 3.6) {
-      var bloomR = Math.min(24, t * 14);
+      var bloomR = Math.max(2, Math.min(24, t * 14));
       var bloomA = Math.max(0, 0.45 * (1 - t / 3.6));
       var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, bloomR * 2.4);
       g.addColorStop(0, 'rgba(32, 36, 40, ' + bloomA.toFixed(3) + ')');
@@ -1251,7 +1251,7 @@
 
     function stepIntro(nowMs) {
       if (!introRunning) return;
-      var elapsed = nowMs - introStartMs;
+      var elapsed = Math.max(0, nowMs - introStartMs);
       if (elapsed < 3200) setIntroAct(1);
       else if (elapsed < 6600) setIntroAct(2);
       else setIntroAct(3);
