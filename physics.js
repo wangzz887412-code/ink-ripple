@@ -465,6 +465,36 @@
       shape: buildRockShape(r)
     }));
 
+    const echoStones = (def.echoStones || []).map((es, idx) => ({
+      x: es.x,
+      y: es.y,
+      r: es.r || 24,
+      cooldown: 0,
+      pulse: 0,
+      phase: idx * 1.7
+    }));
+
+    const lanterns = (def.lanterns || []).map((lt, idx) => ({
+      id: lt.id || ('lantern-' + idx),
+      x: lt.x,
+      y: lt.y,
+      r: lt.r || 20,
+      gateId: lt.gateId || null,
+      lit: !!lt.lit,
+      glow: lt.lit ? 1 : 0,
+      phase: idx * 1.3
+    }));
+
+    const gates = (def.gates || []).map((gt, idx) => ({
+      id: gt.id || ('gate-' + idx),
+      x1: gt.x1,
+      y1: gt.y1,
+      x2: gt.x2,
+      y2: gt.y2,
+      open: !!gt.open,
+      openAnim: gt.open ? 1 : 0
+    }));
+
     const lotuses = (def.lotuses || []).map((l, idx) => ({
       ...l,
       ox: l.x,
@@ -556,14 +586,19 @@
           }
         : null,
       rocks,
+      echoStones,
+      lanterns,
+      gates,
       lotuses,
       petals,
       koi,
       ripples: [],
       particles: [],
+      floatingTexts: [],
       petalGuides: [],
       rockSplashes: [],
       chargeMotes: [],
+      shake: 0,
       streamParticles,
       rainDrops: createRainDrops(56),
       windStreaks: createWindStreaks(20),
@@ -699,8 +734,9 @@
   function spawnRipple(state, x, y, opts) {
     const o = opts || {};
     const isPlayer = o.player !== false;
+    const isEcho = !!o.isEcho;
     const charge = isPlayer ? Math.max(0, Math.min(1, o.charge || 0)) : 0;
-    const surface = detectSurface(state, x, y);
+    const surface = isEcho ? 'echo' : detectSurface(state, x, y);
 
     const maxR =
       typeof o.maxR === 'number'
@@ -720,7 +756,8 @@
         : isPlayer
           ? 0.66 + charge * 0.24
           : 0.35;
-    const impulsePower = isPlayer ? 1.0 + charge * 1.1 : 0;
+    const impulseScale = typeof o.impulseScale === 'number' ? o.impulseScale : 1.0;
+    const impulsePower = isPlayer ? (1.0 + charge * 1.1) * impulseScale : 0;
     const id = state.nextRippleId++;
 
     const ripple = {
@@ -731,19 +768,21 @@
       maxR,
       speed,
       alpha,
-      color: o.color || (surface === 'lotus' && isPlayer ? 'lotus' : 'ink'),
+      color: o.color || (isEcho ? 'echo' : surface === 'lotus' && isPlayer ? 'lotus' : 'ink'),
       seed: Math.random() * 100,
       player: isPlayer,
+      isEcho,
       charge,
       surface,
       impulsePower,
       impulseBudget: isPlayer ? 1.0 : 0,
-      rockHitSet: []
+      rockHitSet: [],
+      echoHitSet: []
     };
 
     state.ripples.push(ripple);
 
-    if (isPlayer) {
+    if (isPlayer && !isEcho) {
       const moteCount = 6 + Math.round(charge * 10);
       const moteColor = surface === 'lotus' ? '#4f6d58' : '#25292d';
       spawnSplashParticles(state, x, y, moteCount, moteColor, 18, 36 + charge * 46);
@@ -842,6 +881,111 @@
 
     const cb = callbacks || {};
     state.clock += dt;
+    if (state.shake > 0.01) {
+      state.shake *= Math.pow(0.8, dt * 60);
+      if (state.shake < 0.05) state.shake = 0;
+    }
+
+    function pushFloatingText(x, y, text, color) {
+      if (!state.floatingTexts) state.floatingTexts = [];
+      state.floatingTexts.push({
+        x,
+        y,
+        text,
+        color: color || '#c64030',
+        life: 0,
+        maxLife: 1.15
+      });
+    }
+
+    function lightLantern(lt) {
+      if (!lt || lt.lit) return;
+      lt.lit = true;
+      lt.glow = 1;
+      spawnRipple(state, lt.x, lt.y, {
+        player: false,
+        maxR: 120,
+        speed: 175,
+        alpha: 0.72,
+        color: 'gold'
+      });
+      spawnSplashParticles(state, lt.x, lt.y, 14, '#f0c451', 24, 72);
+      pushFloatingText(lt.x, lt.y - 18, '石灯已明', '#d68a24');
+      if (cb.onLanternLit) cb.onLanternLit(lt);
+
+      if (lt.gateId && state.gates) {
+        for (let gIdx = 0; gIdx < state.gates.length; gIdx++) {
+          const gt = state.gates[gIdx];
+          if (gt.id !== lt.gateId || gt.open) continue;
+          const gx = (gt.x1 + gt.x2) * 0.5;
+          const gy = (gt.y1 + gt.y2) * 0.5;
+          state.petalGuides.push({
+            x: lt.x,
+            y: lt.y,
+            sx: lt.x,
+            sy: lt.y,
+            tx: gx,
+            ty: gy,
+            cx: (lt.x + gx) * 0.5,
+            cy: (lt.y + gy) * 0.5 - 40,
+            t: 0,
+            speed: 1.5,
+            golden: true,
+            color: '#f0c451'
+          });
+          const allLit = (state.lanterns || []).every((item) => item.gateId !== gt.id || item.lit);
+          if (allLit) {
+            gt.open = true;
+            for (let k = 0; k < 18; k++) {
+              const frac = k / 17;
+              spawnSplashParticles(
+                state,
+                gt.x1 + (gt.x2 - gt.x1) * frac,
+                gt.y1 + (gt.y2 - gt.y1) * frac,
+                2,
+                '#3a5a58',
+                16,
+                56
+              );
+            }
+            pushFloatingText(gx, gy - 14, '墨闸洞开', '#2e7d6b');
+            if (cb.onGateOpen) cb.onGateOpen(gt);
+          }
+        }
+      }
+    }
+
+    // Update echo stones, lanterns, gates, and floating texts
+    if (state.echoStones) {
+      for (let i = 0; i < state.echoStones.length; i++) {
+        const es = state.echoStones[i];
+        if (es.cooldown > 0) es.cooldown = Math.max(0, es.cooldown - dt);
+        if (es.pulse > 0) es.pulse = Math.max(0, es.pulse - dt * 1.8);
+      }
+    }
+    if (state.lanterns) {
+      for (let i = 0; i < state.lanterns.length; i++) {
+        const lt = state.lanterns[i];
+        lt.phase += dt * 2.4;
+        if (lt.lit && lt.glow < 1) lt.glow = Math.min(1, lt.glow + dt * 2.5);
+      }
+    }
+    if (state.gates) {
+      for (let i = 0; i < state.gates.length; i++) {
+        const gt = state.gates[i];
+        if (gt.open && gt.openAnim < 1) {
+          gt.openAnim = Math.min(1, gt.openAnim + dt * 1.35);
+        }
+      }
+    }
+    if (state.floatingTexts) {
+      for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.life += dt;
+        ft.y -= dt * 26;
+        if (ft.life >= ft.maxLife) state.floatingTexts.splice(i, 1);
+      }
+    }
 
     // --- 0. Endless Mode Timer & Respawns ---
     if (state.endless && state.endlessData && !state.endlessData.ended) {
@@ -1078,6 +1222,47 @@
               life: 0,
               maxLife: 0.55
             });
+          }
+        }
+      }
+
+      // Echo stone resonance: non-echo player ripple triggers secondary jade echo ripple
+      if (rp.player && !rp.isEcho && state.echoStones && state.echoStones.length) {
+        for (let eIdx = 0; eIdx < state.echoStones.length; eIdx++) {
+          if (rp.echoHitSet && rp.echoHitSet.indexOf(eIdx) !== -1) continue;
+          const es = state.echoStones[eIdx];
+          const dx = es.x - rp.x;
+          const dy = es.y - rp.y;
+          const dist = Math.hypot(dx, dy);
+          if (es.cooldown <= 0 && (Math.abs(rp.r - (dist - es.r)) < 18 || (prevR <= dist && rp.r >= dist))) {
+            if (rp.echoHitSet) rp.echoHitSet.push(eIdx);
+            es.cooldown = 0.65;
+            es.pulse = 1.0;
+            spawnRipple(state, es.x, es.y, {
+              player: true,
+              isEcho: true,
+              charge: rp.charge * 0.8,
+              maxR: 185 + rp.charge * 80,
+              speed: 215,
+              alpha: 0.72,
+              impulseScale: 0.85,
+              color: 'echo'
+            });
+            spawnSplashParticles(state, es.x, es.y, 10, '#4ca6a2', 20, 62);
+            pushFloatingText(es.x, es.y - es.r - 8, '玉石回声', '#3a8b87');
+            if (cb.onEchoResonate) cb.onEchoResonate(es.x, es.y, rp.charge);
+          }
+        }
+      }
+
+      // Lantern lighting by player or echo ripple
+      if (rp.player && state.lanterns && state.lanterns.length) {
+        for (let ltIdx = 0; ltIdx < state.lanterns.length; ltIdx++) {
+          const lt = state.lanterns[ltIdx];
+          if (lt.lit) continue;
+          const dist = Math.hypot(lt.x - rp.x, lt.y - rp.y);
+          if (Math.abs(dist - rp.r) < lt.r + 14 || (prevR <= dist && rp.r >= dist)) {
+            lightLantern(lt);
           }
         }
       }
@@ -1367,8 +1552,82 @@
                   maxR: 48 + impact * 35,
                   alpha: 0.45
                 });
+                state.shake = Math.max(state.shake || 0, Math.min(4.2, impact * 3.8));
                 if (cb.onRockHit) cb.onRockHit(impact, hitX, hitY);
               }
+            }
+          }
+        }
+
+        // Boat collision with Echo Stones
+        if (state.echoStones && state.echoStones.length) {
+          for (let eIdx = 0; eIdx < state.echoStones.length; eIdx++) {
+            const es = state.echoStones[eIdx];
+            const dx = b.x - es.x;
+            const dy = b.y - es.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = b.r + es.r * 0.95;
+            if (dist < minDist && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              b.x = es.x + nx * minDist;
+              b.y = es.y + ny * minDist;
+              const vn = b.vx * nx + b.vy * ny;
+              if (vn < 0) {
+                b.vx -= 1.72 * vn * nx;
+                b.vy -= 1.72 * vn * ny;
+                es.pulse = 0.8;
+                const impact = Math.min(1, Math.abs(vn) / 130);
+                if (impact > 0.08) {
+                  state.shake = Math.max(state.shake || 0, Math.min(3.2, impact * 2.8));
+                  if (cb.onEchoResonate) cb.onEchoResonate(es.x, es.y, impact * 0.5);
+                }
+              }
+            }
+          }
+        }
+
+        // Boat collision with closed Ink Bamboo Gates
+        if (state.gates && state.gates.length) {
+          for (let gIdx = 0; gIdx < state.gates.length; gIdx++) {
+            const gt = state.gates[gIdx];
+            if (gt.open) continue;
+            const sx = gt.x2 - gt.x1;
+            const sy = gt.y2 - gt.y1;
+            const lenSq = sx * sx + sy * sy || 1;
+            const proj = Math.max(0, Math.min(1, ((b.x - gt.x1) * sx + (b.y - gt.y1) * sy) / lenSq));
+            const cx = gt.x1 + sx * proj;
+            const cy = gt.y1 + sy * proj;
+            const dx = b.x - cx;
+            const dy = b.y - cy;
+            const dist = Math.hypot(dx, dy);
+            const minDist = b.r + 7;
+            if (dist < minDist) {
+              const nx = dist > 0.001 ? dx / dist : (-sy / Math.sqrt(lenSq));
+              const ny = dist > 0.001 ? dy / dist : (sx / Math.sqrt(lenSq));
+              b.x = cx + nx * minDist;
+              b.y = cy + ny * minDist;
+              const vn = b.vx * nx + b.vy * ny;
+              if (vn < 0) {
+                b.vx -= 1.6 * vn * nx;
+                b.vy -= 1.6 * vn * ny;
+                const impact = Math.min(1, Math.abs(vn) / 130);
+                if (impact > 0.1) {
+                  state.shake = Math.max(state.shake || 0, Math.min(3.5, impact * 3.0));
+                  spawnRipple(state, cx, cy, { player: false, maxR: 48, alpha: 0.42 });
+                  if (cb.onRockHit) cb.onRockHit(impact, cx, cy);
+                }
+              }
+            }
+          }
+        }
+
+        // Boat passing close to a Lantern also lights it
+        if (state.lanterns && state.lanterns.length) {
+          for (let ltIdx = 0; ltIdx < state.lanterns.length; ltIdx++) {
+            const lt = state.lanterns[ltIdx];
+            if (!lt.lit && Math.hypot(b.x - lt.x, b.y - lt.y) < b.r + lt.r + 12) {
+              lightLantern(lt);
             }
           }
         }
@@ -1403,6 +1662,12 @@
             state.collectedCount++;
             spawnPetalBurst(state, p.x, p.y, p.golden);
             spawnPetalGuide(state, p.x, p.y, p.golden);
+            pushFloatingText(
+              p.x,
+              p.y - 14,
+              p.golden ? '金莲 +300' : '+1 落花',
+              p.golden ? '#e0a526' : '#c64030'
+            );
 
             if (state.stats) {
               if (state.stats.activeRippleId > 0) {

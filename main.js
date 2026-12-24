@@ -96,6 +96,10 @@
   var hintText = document.getElementById('hint-text');
 
   var winModal = document.getElementById('win-modal');
+  var titleOverlay = document.getElementById('title-overlay');
+  var btnTitleStart = document.getElementById('btn-title-start');
+  var btnTitleDaily = document.getElementById('btn-title-daily');
+  var btnTitleEndless = document.getElementById('btn-title-endless');
   var winRankSeal = document.getElementById('win-rank-seal');
   var winLevelName = document.getElementById('win-level-name');
   var winTitle = document.getElementById('win-title');
@@ -1044,11 +1048,44 @@
     });
   }
 
+  function dismissTitleOverlay() {
+    if (!titleOverlay || titleOverlay.classList.contains('is-dismissed')) return;
+    titleOverlay.classList.add('is-dismissed');
+    titleOverlay.setAttribute('aria-hidden', 'true');
+    if (sound && typeof sound.ensure === 'function') sound.ensure();
+    triggerSceneTransition();
+  }
+
+  if (btnTitleStart) {
+    btnTitleStart.addEventListener('click', function () {
+      dismissTitleOverlay();
+    });
+  }
+  if (btnTitleDaily) {
+    btnTitleDaily.addEventListener('click', function () {
+      dismissTitleOverlay();
+      startDailyLevel(false);
+    });
+  }
+  if (btnTitleEndless) {
+    btnTitleEndless.addEventListener('click', function () {
+      dismissTitleOverlay();
+      startEndlessMode(false);
+    });
+  }
+
   // Keyboard shortcuts
   window.addEventListener('keydown', function (ev) {
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     var key = ev.key;
+    if (titleOverlay && !titleOverlay.classList.contains('is-dismissed')) {
+      if (key === 'Enter' || key === ' ') {
+        ev.preventDefault();
+        dismissTitleOverlay();
+      }
+      return;
+    }
     if (key === 'r' || key === 'R') {
       ev.preventDefault();
       if (currentMode === 'endless') startEndlessMode(true);
@@ -1065,6 +1102,9 @@
         ev.preventDefault();
         loadLevel(idx, false);
       }
+    } else if (key === '0' && LEVELS.length >= 10) {
+      ev.preventDefault();
+      loadLevel(9, false);
     }
   });
 
@@ -1101,6 +1141,23 @@
       if (sound && typeof sound.playRockHit === 'function') {
         sound.playRockHit(strength);
       }
+    },
+    onEchoResonate: function (x, y, charge) {
+      if (sound && typeof sound.playEchoResonate === 'function') {
+        sound.playEchoResonate((x || WORLD_W * 0.5) / WORLD_W, charge || 0);
+      }
+    },
+    onLanternLit: function () {
+      if (sound && typeof sound.playLanternLit === 'function') {
+        sound.playLanternLit();
+      }
+      showToast('引路石灯已点亮');
+    },
+    onGateOpen: function () {
+      if (sound && typeof sound.playGateOpen === 'function') {
+        sound.playGateOpen();
+      }
+      showToast('墨竹闸门已开，轻舟可渡！', true);
     },
     onKoiBoatHit: function (strength) {
       if (sound && typeof sound.playKoiBoatHit === 'function') {

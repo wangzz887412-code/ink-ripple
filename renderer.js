@@ -1632,7 +1632,11 @@
       var charge = rp.charge || 0;
       var isRain = rp.player === false && maxR <= 70;
       var colRgb = tok.ink;
-      if (rp.color && typeof rp.color === 'string') {
+      if (rp.color === 'echo') {
+        colRgb = tok.isDark ? '112, 224, 214' : '46, 146, 138';
+      } else if (rp.color === 'gold') {
+        colRgb = tok.isDark ? '252, 214, 108' : '212, 148, 36';
+      } else if (rp.color && typeof rp.color === 'string') {
         if (rp.color.indexOf('20') >= 0 || rp.color.indexOf('d') >= 0 || rp.color.indexOf('c') >= 0 || rp.color.indexOf('red') >= 0 || rp.color.indexOf('#d') === 0 || rp.color.indexOf('#c') === 0 || rp.color.indexOf('#e') === 0) {
           colRgb = tok.isDark ? '245, 118, 108' : '198, 56, 48';
         }
@@ -1707,9 +1711,26 @@
 
     var power = clamp(ch.power !== undefined ? ch.power : 0, 0, 1);
     var r = 16 + power * 46;
+    var reachR = 95 + power * 105;
+    var tierLabel = power < 0.35 ? '微澜' : (power < 0.75 ? '清波' : '惊涛');
+    var tierCol = power < 0.35
+      ? (tok.isDark ? 'rgba(176, 210, 240, 0.78)' : 'rgba(56, 68, 76, 0.74)')
+      : (power < 0.75
+          ? (tok.isDark ? 'rgba(116, 218, 208, 0.86)' : 'rgba(42, 134, 126, 0.86)')
+          : (tok.isDark ? 'rgba(248, 126, 108, 0.92)' : 'rgba(196, 56, 46, 0.92)'));
 
     ctx.save();
     ctx.translate(ch.x, ch.y);
+
+    // Soft dashed estimated push-reach preview ring
+    ctx.save();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(' + tok.ink + ', ' + (0.14 + power * 0.16).toFixed(3) + ')';
+    ctx.lineWidth = 1.05;
+    ctx.beginPath();
+    ctx.arc(0, 0, reachR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
 
     // Soft expanding ink pool
     var pg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.9);
@@ -1727,10 +1748,10 @@
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Cinnabar accent arc indicating charge progress
+    // Tier progress arc
     if (power > 0.05) {
-      ctx.strokeStyle = tok.isDark ? 'rgba(248, 118, 102, 0.82)' : 'rgba(198, 56, 46, 0.78)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = tierCol;
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(0, 0, r + 4.5, -Math.PI * 0.5, -Math.PI * 0.5 + power * Math.PI * 2);
@@ -1749,6 +1770,15 @@
       ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
       ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
       ctx.stroke();
+    }
+
+    // Poetic 3-tier power calligraphy label
+    if (power > 0.08) {
+      ctx.font = 'bold 12px "Songti SC", "STSong", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = tierCol;
+      ctx.fillText(tierLabel, 0, -(r + 12));
     }
 
     ctx.restore();
@@ -2589,6 +2619,205 @@
   };
 
   // ============================================================
+  // New Mechanics: Jade Echo Stones, Stone Lanterns & Bamboo Gates, Floating Texts
+  // ============================================================
+  Renderer.prototype._drawEchoStones = function (ctx, state, tok, nowSec) {
+    var list = state.echoStones || [];
+    if (!list.length) return;
+    for (var i = 0; i < list.length; i++) {
+      var es = list[i];
+      var r = es.r || 24;
+      var pulse = es.pulse || 0;
+      var idleWave = 0.5 + 0.5 * Math.sin(nowSec * 2.4 + (es.phase || 0));
+
+      ctx.save();
+      ctx.translate(es.x, es.y);
+
+      // Ambient jade resonance aura
+      var auraR = r * (1.55 + pulse * 0.9 + idleWave * 0.14);
+      var ag = ctx.createRadialGradient(0, 0, r * 0.3, 0, 0, auraR);
+      ag.addColorStop(0, 'rgba(72, 182, 174, ' + (0.24 + pulse * 0.35).toFixed(3) + ')');
+      ag.addColorStop(1, 'rgba(72, 182, 174, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath();
+      ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Octagonal carved jade stone body
+      ctx.beginPath();
+      for (var k = 0; k < 8; k++) {
+        var ang = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        var rad = r * (k % 2 === 0 ? 1.0 : 0.93);
+        var px = Math.cos(ang) * rad;
+        var py = Math.sin(ang) * rad;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      var sg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 2, 0, 0, r);
+      if (tok.isDark) {
+        sg.addColorStop(0, '#6ed8cf');
+        sg.addColorStop(0.55, '#2b6f72');
+        sg.addColorStop(1, '#14333d');
+      } else {
+        sg.addColorStop(0, '#a6dfd6');
+        sg.addColorStop(0.55, '#4b928c');
+        sg.addColorStop(1, '#265252');
+      }
+      ctx.fillStyle = sg;
+      ctx.fill();
+      ctx.strokeStyle = tok.isDark ? 'rgba(156, 238, 228, 0.72)' : 'rgba(32, 68, 66, 0.65)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Inner concentric resonance ring mark
+      ctx.strokeStyle = 'rgba(244, 255, 252, ' + (0.45 + pulse * 0.5).toFixed(2) + ')';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * (0.46 + pulse * 0.16), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(248, 255, 252, ' + (0.65 + pulse * 0.35).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2 + pulse * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawLanternsAndGates = function (ctx, state, tok, nowSec) {
+    var gates = state.gates || [];
+    for (var g = 0; g < gates.length; g++) {
+      var gt = gates[g];
+      var alpha = 1 - (gt.openAnim || 0);
+      if (alpha <= 0.02) continue;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      var dx = gt.x2 - gt.x1;
+      var dy = gt.y2 - gt.y1;
+      var len = Math.hypot(dx, dy) || 1;
+      var ux = dx / len;
+      var uy = dy / len;
+
+      // Soft ink-mist barrier glow behind bamboo gate
+      ctx.strokeStyle = tok.isDark ? 'rgba(116, 178, 176, 0.24)' : 'rgba(46, 72, 68, 0.18)';
+      ctx.lineWidth = 14;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(gt.x1, gt.y1);
+      ctx.lineTo(gt.x2, gt.y2);
+      ctx.stroke();
+
+      // Main bamboo rail
+      ctx.strokeStyle = tok.isDark ? '#78b0a6' : '#35544d';
+      ctx.lineWidth = 4.6;
+      ctx.beginPath();
+      ctx.moveTo(gt.x1, gt.y1);
+      ctx.lineTo(gt.x2, gt.y2);
+      ctx.stroke();
+
+      // Bamboo nodes + subtle rope seal
+      var nodes = Math.max(3, Math.floor(len / 44));
+      for (var n = 0; n <= nodes; n++) {
+        var frac = n / nodes;
+        var nx = gt.x1 + dx * frac;
+        var ny = gt.y1 + dy * frac;
+        ctx.fillStyle = tok.isDark ? '#bce0d8' : '#1e3530';
+        ctx.beginPath();
+        ctx.arc(nx, ny, n === 0 || n === nodes ? 5.2 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Center talisman / lock seal
+      var mx = (gt.x1 + gt.x2) * 0.5;
+      var my = (gt.y1 + gt.y2) * 0.5;
+      ctx.fillStyle = '#c24132';
+      ctx.beginPath();
+      ctx.arc(mx, my, 8.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff5e4';
+      ctx.font = 'bold 10px "Songti SC", "KaiTi", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('锁', mx, my + 0.5);
+
+      ctx.restore();
+    }
+
+    var lanterns = state.lanterns || [];
+    for (var i = 0; i < lanterns.length; i++) {
+      var lt = lanterns[i];
+      var r = lt.r || 20;
+      var flicker = 0.88 + 0.12 * Math.sin(nowSec * 6 + (lt.phase || 0));
+
+      ctx.save();
+      ctx.translate(lt.x, lt.y);
+
+      // Warm golden aura when lit
+      if (lt.lit) {
+        var gr = r * 2.5;
+        var lg = ctx.createRadialGradient(0, 0, 2, 0, 0, gr);
+        lg.addColorStop(0, 'rgba(255, 226, 134, ' + (0.58 * flicker).toFixed(3) + ')');
+        lg.addColorStop(0.5, 'rgba(244, 168, 56, ' + (0.22 * flicker).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(244, 168, 56, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(0, 0, gr, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Subtle dashed ring hinting ripple interaction
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = tok.isDark ? 'rgba(242, 200, 114, 0.42)' : 'rgba(182, 118, 42, 0.44)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, r + 5 + Math.sin(nowSec * 2.5 + i) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Stone pedestal ring
+      ctx.fillStyle = tok.isDark ? '#273548' : '#6c685e';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = tok.isDark ? 'rgba(186, 206, 228, 0.48)' : 'rgba(42, 38, 34, 0.52)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Inner flame core
+      ctx.fillStyle = lt.lit ? '#ffe89c' : (tok.isDark ? '#4a5a6e' : '#a8a092');
+      ctx.beginPath();
+      ctx.arc(0, 0, lt.lit ? 6.5 * flicker : 4.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  };
+
+  Renderer.prototype._drawFloatingTexts = function (ctx, state, tok) {
+    var list = state.floatingTexts || [];
+    if (!list.length) return;
+    ctx.save();
+    ctx.font = 'bold 13px "Songti SC", "STSong", "KaiTi", serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var i = 0; i < list.length; i++) {
+      var ft = list[i];
+      var frac = clamp(ft.life / (ft.maxLife || 1.1), 0, 1);
+      var alpha = frac < 0.2 ? frac / 0.2 : (1 - (frac - 0.2) / 0.8);
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = tok.isDark ? 'rgba(8, 16, 30, 0.75)' : 'rgba(248, 242, 228, 0.85)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color || (tok.isDark ? '#f4d284' : '#c23f32');
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.restore();
+  };
+
+  // ============================================================
   // Main Render Entry
   // ============================================================
   Renderer.prototype.render = function (state, nowSec) {
@@ -2599,8 +2828,11 @@
 
     var sx = this.canvas.width / this.W;
     var sy = this.canvas.height / this.H;
+    var shakeMag = state.shake || 0;
+    var jx = shakeMag > 0.05 ? (Math.sin(t * 78) * shakeMag) : 0;
+    var jy = shakeMag > 0.05 ? (Math.cos(t * 92) * shakeMag) : 0;
     ctx.save();
-    ctx.setTransform(sx, 0, 0, sy, 0, 0);
+    ctx.setTransform(sx, 0, 0, sy, jx * sx, jy * sy);
 
     // 1. Cached offscreen background + drifting mist veil + moon water reflection
     var bg = this._getBackground(this.theme);
@@ -2618,8 +2850,10 @@
     // 4. Koi fish
     this._drawKoi(ctx, state, tok, t);
 
-    // 5. Hand-painted ink rocks
+    // 5. Hand-painted ink rocks, jade echo stones, lanterns & bamboo gates
     this._drawRocks(ctx, state, tok, t);
+    this._drawEchoStones(ctx, state, tok, t);
+    this._drawLanternsAndGates(ctx, state, tok, t);
 
     // 6. Lotus leaves
     this._drawLotuses(ctx, state, tok, t);
@@ -2642,8 +2876,9 @@
     // 12. Live hold-to-charge ink-bloom indicator
     this._drawChargeIndicator(ctx, state, tok, t);
 
-    // 13. Particles & splashes
+    // 13. Particles, splashes & floating poetic texts
     this._drawParticles(ctx, state, tok);
+    this._drawFloatingTexts(ctx, state, tok);
 
     // 14. Living creatures (dragonflies / fireflies)
     this._drawLivingCreatures(ctx, state, tok, t);

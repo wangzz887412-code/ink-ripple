@@ -266,6 +266,144 @@
     },
     {
       id: 6,
+      shortName: '七·空谷回声',
+      name: '空谷回声',
+      zen: false,
+      par: 7,
+      scaleMode: 'zhi',
+      defaultTheme: 'paper',
+      defaultWeather: 'calm',
+      hint: '水波触及青玉回声石会激起二次共振涟漪，巧借回声隔石推舟',
+      poem: '空谷清音传玉磬，一澜回荡渡重山',
+      sealText: '回声',
+      start: { x: 112, y: 425, angle: -0.2 },
+      harbor: { x: 850, y: 140, r: 38 },
+      petals: [
+        { x: 285, y: 390 },
+        { x: 465, y: 245 },
+        { x: 645, y: 315 },
+        { x: 740, y: 165 }
+      ],
+      rocks: [
+        { x: 385, y: 355, r: 46, seed: 241 },
+        { x: 565, y: 175, r: 44, seed: 251 }
+      ],
+      echoStones: [
+        { x: 255, y: 215, r: 25 },
+        { x: 660, y: 415, r: 25 }
+      ],
+      lanterns: [],
+      gates: [],
+      lotuses: [
+        { x: 165, y: 120, r: 28, angle: 0.7, movable: false },
+        { x: 805, y: 445, r: 26, angle: 2.3, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 455, y: 365, angle: -0.5, size: 14, variant: 0 },
+        { x: 625, y: 215, angle: 2.4, size: 13.5, variant: 3 }
+      ]
+    },
+    {
+      id: 7,
+      shortName: '八·点灯开闸',
+      name: '点灯开闸',
+      zen: false,
+      par: 8,
+      scaleMode: 'gong',
+      defaultTheme: 'mist',
+      defaultWeather: 'rain',
+      hint: '墨竹闸门封锁渡口，以水波点亮两座水中引路石灯，竹闸自散',
+      poem: '烟波双灯明古渡，墨竹轻开见归舟',
+      sealText: '开闸',
+      start: { x: 115, y: 280, angle: 0 },
+      harbor: { x: 855, y: 280, r: 38 },
+      petals: [
+        { x: 300, y: 185 },
+        { x: 470, y: 375 },
+        { x: 635, y: 275 },
+        { x: 765, y: 280 }
+      ],
+      rocks: [
+        { x: 410, y: 195, r: 38, seed: 263 },
+        { x: 495, y: 460, r: 40, seed: 271 },
+        { x: 700, y: 105, r: 42, seed: 277 },
+        { x: 700, y: 455, r: 42, seed: 283 }
+      ],
+      echoStones: [
+        { x: 545, y: 165, r: 23 }
+      ],
+      lanterns: [
+        { id: 'l1', x: 325, y: 420, r: 20, gateId: 'g1' },
+        { id: 'l2', x: 580, y: 120, r: 20, gateId: 'g1' }
+      ],
+      gates: [
+        { id: 'g1', x1: 700, y1: 148, x2: 700, y2: 412 }
+      ],
+      lotuses: [
+        { x: 210, y: 110, r: 26, angle: 1.1, movable: false },
+        { x: 420, y: 300, r: 25, angle: 2.8, movable: true }
+      ],
+      currents: [],
+      vortices: [],
+      koi: [
+        { x: 350, y: 275, angle: 0.3, size: 14, variant: 1 },
+        { x: 615, y: 355, angle: -2.2, size: 13.5, variant: 4 }
+      ]
+    },
+    {
+      id: 8,
+      shortName: '九·星澜玉关',
+      name: '星澜玉关',
+      zen: false,
+      par: 10,
+      scaleMode: 'yu',
+      defaultTheme: 'moon',
+      defaultWeather: 'snow',
+      hint: '月夜星澜，先借回声与漩涡点亮双灯破墨关，再破浪入渡口',
+      poem: '星沉玉关千重浪，一灯破墨照归帆',
+      sealText: '玉关',
+      start: { x: 108, y: 430, angle: -0.25 },
+      harbor: { x: 855, y: 145, r: 38 },
+      petals: [
+        { x: 260, y: 375 },
+        { x: 435, y: 160 },
+        { x: 545, y: 390 },
+        { x: 755, y: 255 }
+      ],
+      rocks: [
+        { x: 245, y: 175, r: 40, seed: 293 },
+        { x: 660, y: 395, r: 44, seed: 307 },
+        { x: 745, y: 45, r: 36, seed: 311 }
+      ],
+      echoStones: [
+        { x: 330, y: 260, r: 24 },
+        { x: 635, y: 215, r: 24 }
+      ],
+      lanterns: [
+        { id: 'l1', x: 205, y: 105, r: 20, gateId: 'g1' },
+        { id: 'l2', x: 575, y: 465, r: 20, gateId: 'g1' }
+      ],
+      gates: [
+        { id: 'g1', x1: 715, y1: 85, x2: 715, y2: 335 }
+      ],
+      lotuses: [
+        { x: 165, y: 305, r: 24, angle: 0.4, movable: true },
+        { x: 810, y: 435, r: 28, angle: 2.5, movable: false }
+      ],
+      currents: [],
+      vortices: [
+        { x: 475, y: 275, r: 165, swirl: 42, pull: 7 }
+      ],
+      koi: [
+        { x: 390, y: 325, angle: -0.4, size: 14, variant: 2 },
+        { x: 530, y: 195, angle: 1.9, size: 14.5, variant: 3 },
+        { x: 785, y: 330, angle: -1.6, size: 13, variant: 0 }
+      ]
+    },
+    {
+      id: 9,
       shortName: '禅·自由戏水',
       name: '禅意自由戏水',
       zen: true,
@@ -273,7 +411,7 @@
       scaleMode: 'yu',
       defaultTheme: 'paper',
       defaultWeather: 'calm',
-      hint: '无拘无束 · 轻点引鲤相随，长按惊起墨波，随时切换晴宣/烟雨/月夜',
+      hint: '无拘无束 · 轻点引鲤相随，触回声石听玉磬清音，随时切换晴宣/烟雨/月夜',
       poem: '鱼戏新荷动，墨开清韵长',
       sealText: '禅意',
       start: null,
@@ -283,6 +421,11 @@
         { x: 145, y: 130, r: 42, seed: 163 },
         { x: 825, y: 435, r: 46, seed: 179 }
       ],
+      echoStones: [
+        { x: 480, y: 280, r: 24 }
+      ],
+      lanterns: [],
+      gates: [],
       lotuses: [
         { x: 215, y: 165, r: 34, angle: 0.6, movable: false },
         { x: 175, y: 215, r: 22, angle: 2.1, movable: true },

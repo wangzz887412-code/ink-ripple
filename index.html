@@ -93,6 +93,25 @@
       <div class="scroll-frame" id="scroll-frame">
         <canvas id="game-canvas" width="960" height="560" aria-label="墨韵渡舟互动水墨画布"></canvas>
 
+        <!-- Scroll Title Screen Overlay -->
+        <div class="title-overlay" id="title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-overlay-heading">
+          <div class="title-scroll-card">
+            <div class="title-seal-row">
+              <span class="title-vertical-sub">宋画水墨 · 物理益智</span>
+              <span class="title-red-seal" aria-hidden="true">茂池</span>
+            </div>
+            <h2 class="title-main-heading" id="title-overlay-heading">墨韵渡舟</h2>
+            <p class="title-en-sub">INK &amp; RIPPLE</p>
+            <p class="title-tagline">点水成澜，蓄波推舟；听玉石回声，点灯破墨关，引一叶扁舟归灯火渡口。</p>
+            <div class="title-actions">
+              <button type="button" class="btn-primary title-start-btn" id="btn-title-start">解缆入画</button>
+              <button type="button" class="btn-secondary" id="btn-title-daily">每日一卷</button>
+              <button type="button" class="btn-secondary" id="btn-title-endless">无尽寻花</button>
+            </div>
+            <p class="title-tip">轻点微澜 · 长按三档蓄波（微澜 / 清波 / 惊涛） · 按 Enter 直接入画</p>
+          </div>
+        </div>
+
         <!-- Top HUD pills -->
         <div class="hud-top" aria-live="polite">
           <div class="hud-left">
@@ -196,7 +215,7 @@
     </main>
 
     <footer class="bottom-strip">
-      <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>7</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
+      <span class="desktop-shortcuts">快捷键：<kbd>1</kbd>–<kbd>9</kbd>/<kbd>0</kbd> 切换关卡 · <kbd>R</kbd> 重开 · <kbd>M</kbd> 静音</span>
       <span class="mobile-portrait-tip">竖屏已适配 · 横屏画卷更宽广</span>
       <span>轻点微澜 · 长按蓄浪 · 茂池落款 · 离线单页原生运行</span>
     </footer>
