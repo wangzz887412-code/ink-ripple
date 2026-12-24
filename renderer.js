@@ -23,77 +23,72 @@
     return a + (b - a) * t;
   }
 
-  // 5 authentic traditional Koi palettes (variant 0..4)
-  // 0: 丹顶红白 (Tancho Kohaku)
-  // 1: 大正三色 (Taisho Sanke)
-  // 2: 昭和三色 (Showa)
-  // 3: 黄金鲤 (Yamabuki Ogon)
-  // 4: 水墨锦鲤 (Sumi Ink Koi)
+  // 5 Song-painting sumi-ink watercolor Koi palettes matched to intro.mp4 art direction
   var KOI_PALETTES = [
-    // 0: Tancho Kohaku (pearl-ivory + crisp cinnabar forehead crown)
+    // 0: Silvery Sumi Ink-Wash Koi (signature video look: pearl-mist body + soft charcoal sumi clouds)
     {
-      name: 'tancho',
-      body: '#f7f1e6',
-      bellyShade: 'rgba(186, 168, 144, 0.28)',
-      primary: '#cf362a',
-      secondary: '#e26a52',
-      fin: 'rgba(248, 242, 230, 0.62)',
-      finRay: 'rgba(186, 166, 142, 0.42)',
-      dorsal: 'rgba(220, 206, 186, 0.46)',
-      inkOutline: 'rgba(72, 54, 46, 0.34)',
-      barbel: 'rgba(130, 96, 80, 0.52)'
+      name: 'sumi-pearl',
+      body: '#dad6cc',
+      bellyShade: 'rgba(92, 96, 98, 0.30)',
+      primary: 'rgba(38, 42, 46, 0.80)',
+      secondary: 'rgba(84, 90, 94, 0.52)',
+      fin: 'rgba(218, 216, 210, 0.50)',
+      finRay: 'rgba(64, 70, 74, 0.38)',
+      dorsal: 'rgba(54, 60, 64, 0.42)',
+      inkOutline: 'rgba(42, 46, 50, 0.42)',
+      barbel: 'rgba(58, 62, 66, 0.58)'
     },
-    // 1: Taisho Sanke (ivory + flowing cinnabar hi patches + crisp sumi ink spots)
+    // 1: Mist-Ink & Soft Cinnabar Accent Koi (sumi-silver with subtle mineral vermilion ink dot)
     {
-      name: 'sanke',
-      body: '#f4ece0',
-      bellyShade: 'rgba(176, 158, 134, 0.26)',
-      primary: '#c93a2e',
-      secondary: '#23282e',
-      fin: 'rgba(242, 234, 218, 0.6)',
-      finRay: 'rgba(128, 118, 106, 0.38)',
-      dorsal: 'rgba(208, 186, 168, 0.48)',
-      inkOutline: 'rgba(46, 38, 34, 0.38)',
-      barbel: 'rgba(92, 74, 62, 0.55)'
+      name: 'ink-cinnabar',
+      body: '#e6e0d2',
+      bellyShade: 'rgba(116, 110, 100, 0.26)',
+      primary: 'rgba(176, 62, 50, 0.78)',
+      secondary: 'rgba(42, 46, 50, 0.74)',
+      fin: 'rgba(226, 222, 212, 0.52)',
+      finRay: 'rgba(84, 80, 76, 0.36)',
+      dorsal: 'rgba(96, 90, 84, 0.38)',
+      inkOutline: 'rgba(48, 44, 40, 0.38)',
+      barbel: 'rgba(72, 66, 60, 0.55)'
     },
-    // 2: Showa (deep sumi-ink base + bold cinnabar bands + crisp snow ivory)
+    // 2: Deep Charcoal Sumi Koi (dark ink body + misty silver belly & delicate veil fins)
     {
-      name: 'showa',
-      body: '#252a30',
-      bellyShade: 'rgba(10, 12, 16, 0.45)',
-      primary: '#cc3b2f',
-      secondary: '#f2eadc',
-      fin: 'rgba(92, 100, 110, 0.46)',
-      finRay: 'rgba(218, 212, 200, 0.36)',
-      dorsal: 'rgba(168, 174, 182, 0.32)',
-      inkOutline: 'rgba(12, 14, 18, 0.52)',
-      barbel: 'rgba(206, 198, 184, 0.5)'
+      name: 'charcoal-sumi',
+      body: '#3e4347',
+      bellyShade: 'rgba(18, 20, 22, 0.44)',
+      primary: 'rgba(22, 25, 28, 0.86)',
+      secondary: '#d8d2c5',
+      fin: 'rgba(142, 148, 152, 0.44)',
+      finRay: 'rgba(212, 210, 204, 0.34)',
+      dorsal: 'rgba(180, 184, 188, 0.30)',
+      inkOutline: 'rgba(20, 22, 24, 0.50)',
+      barbel: 'rgba(176, 174, 168, 0.52)'
     },
-    // 3: Yamabuki Ogon (luminous golden-amber + pale champagne sheen)
+    // 3: Muted Antique-Gold & Ink Koi (champagne-ochre ink wash)
     {
-      name: 'ogon',
-      body: '#e6ae3c',
-      bellyShade: 'rgba(156, 98, 18, 0.28)',
-      primary: '#fae18e',
-      secondary: '#cf821f',
-      fin: 'rgba(248, 216, 130, 0.58)',
-      finRay: 'rgba(182, 124, 34, 0.4)',
-      dorsal: 'rgba(255, 238, 168, 0.52)',
-      inkOutline: 'rgba(116, 72, 18, 0.38)',
-      barbel: 'rgba(148, 92, 22, 0.56)'
+      name: 'antique-ochre',
+      body: '#dfd2b4',
+      bellyShade: 'rgba(128, 108, 76, 0.28)',
+      primary: 'rgba(168, 126, 58, 0.72)',
+      secondary: 'rgba(54, 52, 48, 0.58)',
+      fin: 'rgba(228, 218, 194, 0.50)',
+      finRay: 'rgba(112, 92, 60, 0.36)',
+      dorsal: 'rgba(146, 116, 68, 0.36)',
+      inkOutline: 'rgba(66, 56, 42, 0.38)',
+      barbel: 'rgba(92, 76, 52, 0.54)'
     },
-    // 4: Sumi Ink Koi (warm Xuan-ivory + expressive watercolor sumi clouds)
+    // 4: Pure Xuan-Mist Watercolor Koi (translucent silver-grey ink silhouette)
     {
-      name: 'sumi',
-      body: '#ede7da',
-      bellyShade: 'rgba(120, 126, 132, 0.22)',
-      primary: 'rgba(34, 42, 48, 0.84)',
-      secondary: 'rgba(72, 82, 92, 0.52)',
-      fin: 'rgba(220, 224, 226, 0.54)',
-      finRay: 'rgba(62, 72, 80, 0.34)',
-      dorsal: 'rgba(84, 92, 100, 0.36)',
-      inkOutline: 'rgba(38, 44, 50, 0.4)',
-      barbel: 'rgba(54, 62, 70, 0.55)'
+      name: 'mist-ink',
+      body: '#cfd0cb',
+      bellyShade: 'rgba(98, 104, 106, 0.26)',
+      primary: 'rgba(52, 58, 62, 0.76)',
+      secondary: 'rgba(94, 102, 106, 0.46)',
+      fin: 'rgba(208, 212, 212, 0.46)',
+      finRay: 'rgba(66, 74, 78, 0.36)',
+      dorsal: 'rgba(72, 80, 84, 0.38)',
+      inkOutline: 'rgba(46, 52, 56, 0.40)',
+      barbel: 'rgba(60, 66, 70, 0.54)'
     }
   ];
 
@@ -1460,45 +1455,99 @@
     ctx.stroke();
     ctx.restore();
 
-    // Wooden dock pier planks positioned on the outer edge of harbor
+    // Weathered dark-timber pier planks (matching intro.mp4 wooden harbor dock)
     var dockSide = h.x > this.W * 0.5 ? 1 : -1;
     var dx = dockSide * (hr * 0.62);
-    ctx.fillStyle = tok.isDark ? '#2a221d' : '#5e4938';
-    ctx.strokeStyle = tok.isDark ? 'rgba(198, 168, 132, 0.35)' : 'rgba(42, 30, 22, 0.55)';
-    ctx.lineWidth = 1.1;
+
+    // Subtle dark water shadow beneath timber pier
+    ctx.fillStyle = tok.isDark ? 'rgba(2, 6, 12, 0.50)' : 'rgba(38, 30, 22, 0.18)';
+    ctx.fillRect(dx - 13, -17, 28, 38);
+
+    // Timber planks with warm walnut grain tones & iron nail dots
+    ctx.strokeStyle = tok.isDark ? 'rgba(176, 148, 118, 0.28)' : 'rgba(32, 22, 15, 0.62)';
+    ctx.lineWidth = 1.05;
     for (var pl = -2; pl <= 2; pl++) {
-      ctx.fillRect(dx - 11, pl * 7 - 2.5, 22, 5);
-      ctx.strokeRect(dx - 11, pl * 7 - 2.5, 22, 5);
+      ctx.fillStyle = (pl % 2 === 0)
+        ? (tok.isDark ? '#322820' : '#584536')
+        : (tok.isDark ? '#29201a' : '#4a392c');
+      ctx.fillRect(dx - 12, pl * 7 - 2.8, 24, 5.6);
+      ctx.strokeRect(dx - 12, pl * 7 - 2.8, 24, 5.6);
+      // Tiny iron nail dots
+      ctx.fillStyle = 'rgba(24, 18, 12, 0.55)';
+      ctx.fillRect(dx - 9, pl * 7 - 0.6, 1.4, 1.4);
+      ctx.fillRect(dx + 7.5, pl * 7 - 0.6, 1.4, 1.4);
     }
 
-    // Hanging warm paper lantern on post
-    var lx = dx - dockSide * 8;
-    var ly = -16 + Math.sin(nowSec * 2.1) * 1.4;
-    ctx.strokeStyle = tok.isDark ? '#544336' : '#3d2f24';
-    ctx.lineWidth = 2;
+    // Two weathered vertical mooring bollards with coiled hemp rope
+    var bollardX = dx - dockSide * 8;
+    [-14, 14].forEach(function (by) {
+      ctx.fillStyle = tok.isDark ? '#3a2d24' : '#4e3c2e';
+      ctx.strokeStyle = 'rgba(28, 20, 14, 0.65)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(bollardX, by, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Coiled hemp rope highlight
+      ctx.strokeStyle = 'rgba(196, 168, 122, 0.65)';
+      ctx.lineWidth = 0.9;
+      ctx.beginPath();
+      ctx.arc(bollardX, by, 2.1, 0, Math.PI * 1.4);
+      ctx.stroke();
+    });
+
+    // Tall braced L-shaped timber lantern post + ribbed warm amber paper lantern
+    var lx = dx - dockSide * 10;
+    var ly = -17 + Math.sin(nowSec * 2.1) * 1.4;
+    ctx.strokeStyle = tok.isDark ? '#4c3c2e' : '#3a2b20';
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(dx, 14);
-    ctx.lineTo(dx, -22);
-    ctx.lineTo(lx, -22);
-    ctx.lineTo(lx, ly - 7);
+    ctx.moveTo(dx + dockSide * 2, 16);
+    ctx.lineTo(dx + dockSide * 2, -26);
+    ctx.lineTo(lx, -26);
+    ctx.lineTo(lx, ly - 8);
+    ctx.stroke();
+    // Diagonal wooden brace
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(dx + dockSide * 2, -19);
+    ctx.lineTo(dx - dockSide * 4, -26);
     ctx.stroke();
 
-    // Lantern body
-    var lantGrad = ctx.createRadialGradient(lx - 1, ly - 1, 1, lx, ly, 9);
-    lantGrad.addColorStop(0, '#fff5cc');
-    lantGrad.addColorStop(0.55, allCollected ? '#f59c42' : '#d68246');
-    lantGrad.addColorStop(1, '#b83f28');
+    // Ribbed cylindrical-oval warm paper lantern body (matching intro.mp4)
+    var lantGrad = ctx.createRadialGradient(lx, ly - 1, 1.5, lx, ly, 10);
+    lantGrad.addColorStop(0, '#fffbe0');
+    lantGrad.addColorStop(0.55, allCollected ? '#f7c552' : '#e5a446');
+    lantGrad.addColorStop(1, '#c66d26');
     ctx.fillStyle = lantGrad;
     ctx.beginPath();
-    ctx.ellipse(lx, ly, 6.2, 8.2, 0, 0, Math.PI * 2);
+    ctx.ellipse(lx, ly, 6.8, 9.0, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shimmering reflection bars beneath lantern in moon theme
-    if (tok.isDark) {
-      for (var s = 0; s < 5; s++) {
-        var ry = 10 + s * 6;
-        var rw = (16 - s * 2.2) + Math.sin(nowSec * 3.8 + s) * 3;
-        ctx.fillStyle = 'rgba(255, 206, 114, ' + (0.28 - s * 0.045).toFixed(3) + ')';
+    // Delicate horizontal bamboo lantern ribs + dark wood caps
+    ctx.strokeStyle = 'rgba(128, 66, 20, 0.36)';
+    ctx.lineWidth = 0.75;
+    for (var rib = -2; rib <= 2; rib++) {
+      var rY = ly + rib * 3.1;
+      var rW = Math.sqrt(Math.max(0, 1 - Math.pow((rib * 3.1) / 9.2, 2))) * 6.5;
+      ctx.beginPath();
+      ctx.moveTo(lx - rW, rY);
+      ctx.lineTo(lx + rW, rY);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#32241a';
+    ctx.fillRect(lx - 3.6, ly - 9.8, 7.2, 2.0);
+    ctx.fillRect(lx - 3.2, ly + 8.0, 6.4, 2.0);
+
+    // Rippling golden lantern water reflection (visible in paper, mist, and moon!)
+    var reflCount = tok.isDark ? 6 : 4;
+    for (var s = 0; s < reflCount; s++) {
+      var ry = 10 + s * 5.2;
+      var rw = (15 - s * 1.9) + Math.sin(nowSec * 3.6 + s) * 2.8;
+      var ra = (tok.isDark ? 0.30 : 0.22) - s * 0.04;
+      if (ra > 0.02) {
+        ctx.fillStyle = 'rgba(252, 206, 108, ' + ra.toFixed(3) + ')';
         ctx.fillRect(lx - rw * 0.5, ry, rw, 1.8);
       }
     }
@@ -1527,63 +1576,107 @@
       ctx.fill();
     }
 
-    // Folded origami paper boat hull (twin boat uses warm cinnabar-tinted paper)
-    var paperLight = isTwin
-      ? (tok.isDark ? '#f2c8be' : '#f9e3dc')
-      : (tok.isDark ? '#dbe4f0' : '#fcf8ee');
+    // Sculptural Xuan-paper origami boat (matched to intro.mp4 art style)
+    var paperLit = isTwin
+      ? (tok.isDark ? '#f2cbc2' : '#faf0ec')
+      : (tok.isDark ? '#e6edf6' : '#f8f3e8');
     var paperMid = isTwin
-      ? (tok.isDark ? '#d99588' : '#e5b2a6')
-      : (tok.isDark ? '#b4c2d4' : '#e8dec8');
+      ? (tok.isDark ? '#d6978b' : '#e6c2b8')
+      : (tok.isDark ? '#bcc8d8' : '#dcd4c4');
     var paperShade = isTwin
-      ? (tok.isDark ? '#a85f56' : '#c68378')
-      : (tok.isDark ? '#8e9fb5' : '#cfc2a8');
-    var inkEdge = tok.isDark ? 'rgba(30, 42, 60, 0.72)' : 'rgba(54, 46, 38, 0.65)';
+      ? (tok.isDark ? '#9e5d54' : '#be8a7e')
+      : (tok.isDark ? '#8b9ab0' : '#b2aa9c');
+    var paperDeep = isTwin
+      ? (tok.isDark ? '#78443d' : '#9c6e64')
+      : (tok.isDark ? '#68788e' : '#948c7f');
+    var inkEdge = tok.isDark ? 'rgba(34, 46, 66, 0.72)' : 'rgba(62, 54, 44, 0.58)';
 
+    // Soft watery mirror reflection slightly offset below hull
+    ctx.save();
+    ctx.translate(2, 5.5);
+    ctx.fillStyle = tok.isDark ? 'rgba(6, 12, 22, 0.34)' : 'rgba(68, 62, 52, 0.14)';
     ctx.beginPath();
     ctx.moveTo(21, 0);
     ctx.lineTo(7, 10.5);
-    ctx.lineTo(-14, 8.5);
+    ctx.lineTo(-15, 8.5);
     ctx.lineTo(-20, 0);
-    ctx.lineTo(-14, -8.5);
+    ctx.lineTo(-15, -8.5);
     ctx.lineTo(7, -10.5);
     ctx.closePath();
-    ctx.fillStyle = paperLight;
     ctx.fill();
-    ctx.strokeStyle = inkEdge;
-    ctx.lineWidth = 1.25;
-    ctx.stroke();
+    ctx.restore();
 
+    // Left lit hull side facet
     ctx.beginPath();
-    ctx.moveTo(13, 0);
-    ctx.lineTo(4, 5.5);
-    ctx.lineTo(-12, 4.5);
-    ctx.lineTo(-12, -4.5);
-    ctx.lineTo(4, -5.5);
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, -11);
+    ctx.lineTo(-15, -8.8);
+    ctx.lineTo(-21, 0);
     ctx.closePath();
-    ctx.fillStyle = paperShade;
+    ctx.fillStyle = paperLit;
     ctx.fill();
 
+    // Right shaded hull side facet
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, 4.2);
-    ctx.lineTo(-9, 0);
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, 11);
+    ctx.lineTo(-15, 8.8);
+    ctx.lineTo(-21, 0);
     ctx.closePath();
     ctx.fillStyle = paperMid;
     ctx.fill();
 
+    // Outer ink-wash hull outline
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-3, -4.2);
-    ctx.lineTo(-9, 0);
+    ctx.moveTo(22, 0);
+    ctx.lineTo(7, 11);
+    ctx.lineTo(-15, 8.8);
+    ctx.lineTo(-21, 0);
+    ctx.lineTo(-15, -8.8);
+    ctx.lineTo(7, -11);
     ctx.closePath();
-    ctx.fillStyle = paperLight;
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Recessed interior fold cavity
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(4, 5.8);
+    ctx.lineTo(-13, 4.8);
+    ctx.lineTo(-13, -4.8);
+    ctx.lineTo(4, -5.8);
+    ctx.closePath();
+    ctx.fillStyle = paperDeep;
     ctx.fill();
 
+    // Sculptural raised central origami triangular peak (two-tone light/shadow)
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-3, -5.6);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperLit;
+    ctx.fill();
+    ctx.strokeStyle = inkEdge;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(11, 0);
+    ctx.lineTo(-3, 5.6);
+    ctx.lineTo(-10, 0);
+    ctx.closePath();
+    ctx.fillStyle = paperShade;
+    ctx.fill();
+    ctx.stroke();
+
+    // Center origami spine crease
     ctx.strokeStyle = inkEdge;
     ctx.lineWidth = 0.9;
     ctx.beginPath();
-    ctx.moveTo(20, 0);
-    ctx.lineTo(-19, 0);
+    ctx.moveTo(21, 0);
+    ctx.lineTo(-20, 0);
     ctx.stroke();
 
     if (tok.isDark) {

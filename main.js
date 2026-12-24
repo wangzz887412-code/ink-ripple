@@ -119,6 +119,7 @@
   var introGate = document.getElementById('intro-gate');
   var btnIntroPlay = document.getElementById('btn-intro-play');
   var introCanvas = document.getElementById('intro-canvas');
+  var introVideo = document.getElementById('intro-video');
   var introDot1 = document.getElementById('intro-dot-1');
   var introDot2 = document.getElementById('intro-dot-2');
   var introDot3 = document.getElementById('intro-dot-3');
@@ -1611,9 +1612,15 @@
     ctx.restore();
   }
 
+  var introUsingVideo = false;
+
   function unrollIntoGame() {
     if (introPhase === 'unrolling' || introPhase === 'done') return;
     introPhase = 'unrolling';
+    introUsingVideo = false;
+    if (introVideo) {
+      try { introVideo.pause(); } catch (_) {}
+    }
     if (introRafId) {
       window.cancelAnimationFrame(introRafId);
       introRafId = 0;
@@ -1623,7 +1630,7 @@
       sound.playGateOpen();
     }
     if (introScreen) {
-      introScreen.classList.remove('is-waiting', 'is-playing');
+      introScreen.classList.remove('is-waiting', 'is-playing', 'has-video');
       introScreen.classList.add('is-unrolling');
     }
     triggerSceneTransition();
@@ -1650,6 +1657,44 @@
       introScreen.classList.add('is-playing');
     }
     setIntroAct(1);
+
+    // Prefer the real Song-painting intro video; seamlessly fall back to Canvas if unavailable
+    if (introVideo) {
+      introUsingVideo = false;
+      try {
+        introVideo.currentTime = 0;
+        introVideo.muted = Boolean(isMuted);
+        var playPromise = introVideo.play();
+        if (playPromise && typeof playPromise.then === 'function') {
+          playPromise.then(function () {
+            if (introPhase === 'playing') {
+              introUsingVideo = true;
+              if (introScreen) introScreen.classList.add('has-video');
+            }
+          }).catch(function () {
+            introUsingVideo = false;
+            if (introScreen) introScreen.classList.remove('has-video');
+          });
+        } else {
+          introUsingVideo = true;
+          if (introScreen) introScreen.classList.add('has-video');
+        }
+      } catch (_) {
+        introUsingVideo = false;
+      }
+    }
+  }
+
+  if (introVideo) {
+    introVideo.addEventListener('ended', function () {
+      if (introPhase === 'playing') {
+        unrollIntoGame();
+      }
+    });
+    introVideo.addEventListener('error', function () {
+      introUsingVideo = false;
+      if (introScreen) introScreen.classList.remove('has-video');
+    });
   }
 
   function openIntroScreen(autoPlay) {
@@ -1685,15 +1730,23 @@
       if (introPhase === 'waiting') {
         renderIntroFrame(elapsed, true);
       } else if (introPhase === 'playing') {
-        if (elapsed < 3000) setIntroAct(1);
-        else if (elapsed < 6400) setIntroAct(2);
-        else setIntroAct(3);
+        if (introUsingVideo && introVideo && introVideo.duration && isFinite(introVideo.duration)) {
+          var vt = introVideo.currentTime || 0;
+          var vd = introVideo.duration || 8;
+          if (vt < vd * 0.34) setIntroAct(1);
+          else if (vt < vd * 0.72) setIntroAct(2);
+          else setIntroAct(3);
+        } else {
+          if (elapsed < 3000) setIntroAct(1);
+          else if (elapsed < 6400) setIntroAct(2);
+          else setIntroAct(3);
 
-        renderIntroFrame(elapsed, false);
+          renderIntroFrame(elapsed, false);
 
-        if (elapsed >= INTRO_DURATION_MS) {
-          unrollIntoGame();
-          return;
+          if (elapsed >= INTRO_DURATION_MS) {
+            unrollIntoGame();
+            return;
+          }
         }
       }
       introRafId = window.requestAnimationFrame(stepIntro);

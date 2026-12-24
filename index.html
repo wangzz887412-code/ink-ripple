@@ -17,8 +17,11 @@
       <div class="scroll-roller scroll-roller-left"></div>
     </div>
 
-    <!-- Full-Viewport Animated Ink Canvas -->
+    <!-- Full-Viewport Animated Ink Canvas (waiting cover & fallback) -->
     <canvas id="intro-canvas" class="intro-canvas" aria-hidden="true"></canvas>
+
+    <!-- Full-Viewport AI Song-Painting Intro Video -->
+    <video id="intro-video" class="intro-video" src="assets/intro.mp4" playsinline preload="auto" aria-hidden="true"></video>
 
     <!-- Waiting State: Click the Floating Paper Boat to Start (no modal box!) -->
     <div class="intro-gate" id="intro-gate">
@@ -30,13 +33,18 @@
       <button type="button" class="intro-boat-trigger" id="btn-intro-play" aria-label="轻触小舟开始播放序幕">
         <span class="boat-ripple-ring r1" aria-hidden="true"></span>
         <span class="boat-ripple-ring r2" aria-hidden="true"></span>
-        <svg class="intro-boat-svg" viewBox="0 0 110 56" width="110" height="56" aria-hidden="true">
-          <ellipse cx="55" cy="44" rx="34" ry="7" fill="rgba(42, 38, 32, 0.10)"/>
-          <polygon points="96,28 66,42 26,38 14,28 26,18 66,14" fill="#fcf8ee" stroke="#362e26" stroke-width="1.6" stroke-linejoin="round"/>
-          <polygon points="78,28 58,36 28,34 28,22 58,20" fill="#d4c7ae"/>
-          <polygon points="72,28 46,35 34,28" fill="#e8dec8"/>
-          <polygon points="72,28 46,21 34,28" fill="#fcf8ee"/>
-          <line x1="94" y1="28" x2="16" y2="28" stroke="#362e26" stroke-width="1.1"/>
+        <svg class="intro-boat-svg" viewBox="0 0 130 74" width="130" height="74" aria-hidden="true">
+          <!-- Soft water reflection -->
+          <polygon points="108,46 88,58 42,58 22,46" fill="rgba(52, 48, 42, 0.14)"/>
+          <!-- Back hull interior shadow -->
+          <polygon points="108,42 84,26 46,26 22,42" fill="#b7afa1" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <!-- Central sculptural folded paper peak (left lit, right shaded) -->
+          <polygon points="65,8 42,42 65,42" fill="#f7f2e7" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <polygon points="65,8 65,42 88,42" fill="#cfc7b8" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
+          <!-- Front hull left lit & right shaded facets -->
+          <polygon points="20,40 65,42 46,52" fill="#efe9dc" stroke="#474139" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="110,40 65,42 84,52" fill="#bfb7a8" stroke="#474139" stroke-width="1.2" stroke-linejoin="round"/>
+          <polygon points="46,52 65,42 84,52" fill="#d9d1c2" stroke="#474139" stroke-width="1.1" stroke-linejoin="round"/>
         </svg>
         <span class="intro-boat-hint">轻触小舟 · 展卷入画</span>
       </button>
