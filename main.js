@@ -96,17 +96,15 @@
   var hintText = document.getElementById('hint-text');
 
   var winModal = document.getElementById('win-modal');
-  var introOverlay = document.getElementById('intro-overlay');
+  var introScreen = document.getElementById('intro-screen');
+  var introGate = document.getElementById('intro-gate');
+  var btnIntroPlay = document.getElementById('btn-intro-play');
   var introCanvas = document.getElementById('intro-canvas');
   var introProgressFill = document.getElementById('intro-progress-fill');
   var btnIntroSkip = document.getElementById('btn-intro-skip');
   var introAct1 = document.getElementById('intro-act-1');
   var introAct2 = document.getElementById('intro-act-2');
   var introAct3 = document.getElementById('intro-act-3');
-  var titleOverlay = document.getElementById('title-overlay');
-  var btnTitleStart = document.getElementById('btn-title-start');
-  var btnTitleDaily = document.getElementById('btn-title-daily');
-  var btnTitleEndless = document.getElementById('btn-title-endless');
   var btnReplayIntro = document.getElementById('btn-replay-intro');
   var winRankSeal = document.getElementById('win-rank-seal');
   var winLevelName = document.getElementById('win-level-name');
@@ -1093,27 +1091,59 @@
     });
   }
 
-  var introRunning = false;
+  var introPhase = 'waiting'; // 'waiting' | 'playing' | 'unrolling' | 'done'
   var introStartMs = 0;
   var introRafId = 0;
-  var INTRO_DURATION_MS = 9600;
+  var introUnrollTimer = 0;
+  var introLastAct = 0;
+  var INTRO_DURATION_MS = 9200;
+
+  function resizeIntroCanvas() {
+    if (!introCanvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(320, window.innerWidth || 960);
+    var h = Math.max(240, window.innerHeight || 560);
+    if (introCanvas.width !== Math.round(w * dpr) || introCanvas.height !== Math.round(h * dpr)) {
+      introCanvas.width = Math.round(w * dpr);
+      introCanvas.height = Math.round(h * dpr);
+    }
+  }
 
   function setIntroAct(actIndex) {
     if (introAct1) introAct1.classList.toggle('is-active', actIndex === 1);
     if (introAct2) introAct2.classList.toggle('is-active', actIndex === 2);
     if (introAct3) introAct3.classList.toggle('is-active', actIndex === 3);
+
+    if (actIndex !== introLastAct && actIndex > 0) {
+      introLastAct = actIndex;
+      if (sound && typeof sound.ensure === 'function') {
+        sound.ensure();
+        if (actIndex === 1 && typeof sound.playRipple === 'function') {
+          sound.playRipple(0.5, 0.5, 0.35, 'water', false);
+        } else if (actIndex === 2 && typeof sound.playEchoResonate === 'function') {
+          sound.playEchoResonate(0.55, 0.5);
+        } else if (actIndex === 3 && typeof sound.playLanternLit === 'function') {
+          sound.playLanternLit();
+        }
+      }
+    }
   }
 
-  function renderIntroFrame(elapsedMs) {
+  function renderIntroFrame(elapsedMs, isIdle) {
     if (!introCanvas) return;
+    resizeIntroCanvas();
     var ctx = introCanvas.getContext('2d');
     if (!ctx) return;
-    var W = introCanvas.width;
-    var H = introCanvas.height;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = introCanvas.width / dpr;
+    var H = introCanvas.height / dpr;
     var t = Math.max(0, elapsedMs) / 1000;
-    var prog = Math.min(1, Math.max(0, elapsedMs) / INTRO_DURATION_MS);
+    var prog = isIdle ? 0 : Math.min(1, Math.max(0, elapsedMs) / INTRO_DURATION_MS);
 
-    // Warm Xuan paper base
+    ctx.save();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Warm full-viewport Xuan paper base
     var bg = ctx.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, '#f5eedf');
     bg.addColorStop(0.55, '#ede2cb');
@@ -1121,146 +1151,208 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
-    // Distant celadon mountains slowly rising into view
-    var mAlpha = Math.min(0.22, t * 0.08);
+    // Distant layered Song celadon mountains
+    var mAlpha = isIdle ? 0.14 : Math.min(0.24, 0.1 + t * 0.06);
     ctx.fillStyle = 'rgba(68, 102, 100, ' + mAlpha.toFixed(3) + ')';
     ctx.beginPath();
-    ctx.moveTo(0, 210);
-    ctx.quadraticCurveTo(190, 96, 390, 165);
-    ctx.quadraticCurveTo(610, 74, 820, 152);
-    ctx.quadraticCurveTo(910, 130, W, 178);
-    ctx.lineTo(W, 250);
-    ctx.lineTo(0, 250);
+    ctx.moveTo(0, H * 0.38);
+    ctx.quadraticCurveTo(W * 0.2, H * 0.16, W * 0.42, H * 0.30);
+    ctx.quadraticCurveTo(W * 0.66, H * 0.13, W * 0.86, H * 0.28);
+    ctx.quadraticCurveTo(W * 0.94, H * 0.24, W, H * 0.32);
+    ctx.lineTo(W, H * 0.48);
+    ctx.lineTo(0, H * 0.48);
     ctx.closePath();
     ctx.fill();
 
-    // Act 1..3 concentric ink drop ripples expanding from center
+    // Soft drifting mist bands
+    for (var m = 0; m < 3; m++) {
+      var mx = ((t * (14 + m * 5) + m * W * 0.38) % (W + 360)) - 180;
+      var my = H * (0.28 + m * 0.22) + Math.sin(t * 0.6 + m) * 14;
+      var mg = ctx.createRadialGradient(mx, my, 10, mx, my, 220);
+      mg.addColorStop(0, 'rgba(255, 252, 244, 0.26)');
+      mg.addColorStop(1, 'rgba(255, 252, 244, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(mx, my, 220, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Concentric ink-drop ripples
     var cx = W * 0.5;
-    var cy = H * 0.56;
+    var cy = H * 0.54;
+    var maxRad = Math.min(W, H) * 0.55;
     for (var i = 0; i < 4; i++) {
-      var rpT = (t - i * 0.85);
+      var rpT = isIdle ? (t * 0.45 + i * 1.4) : (t - i * 0.82);
       if (rpT <= 0) continue;
-      var rad = (rpT * 78) % 360;
-      var alpha = Math.max(0, (1 - rad / 360) * 0.34);
-      ctx.strokeStyle = i === 2 ? 'rgba(46, 138, 130, ' + alpha.toFixed(3) + ')' : 'rgba(38, 42, 46, ' + alpha.toFixed(3) + ')';
-      ctx.lineWidth = 2.2 * (1 - rad / 420);
+      var rad = (rpT * 88) % maxRad;
+      var alpha = Math.max(0, (1 - rad / maxRad) * (isIdle ? 0.16 : 0.36));
+      ctx.strokeStyle = i === 2
+        ? 'rgba(46, 138, 130, ' + alpha.toFixed(3) + ')'
+        : 'rgba(38, 42, 46, ' + alpha.toFixed(3) + ')';
+      ctx.lineWidth = 2.2 * (1 - rad / (maxRad * 1.15));
       ctx.beginPath();
       ctx.arc(cx, cy, rad, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // Soft ink bloom center dot in Act 1
-    if (t < 3.6) {
-      var bloomR = Math.max(2, Math.min(24, t * 14));
-      var bloomA = Math.max(0, 0.45 * (1 - t / 3.6));
-      var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, bloomR * 2.4);
-      g.addColorStop(0, 'rgba(32, 36, 40, ' + bloomA.toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(32, 36, 40, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(cx, cy, bloomR * 2.4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    if (!isIdle) {
+      // Act 1 ink bloom at center
+      if (t < 3.4) {
+        var bloomR = Math.max(2, Math.min(30, t * 16));
+        var bloomA = Math.max(0, 0.48 * (1 - t / 3.4));
+        var g = ctx.createRadialGradient(cx, cy, 1, cx, cy, bloomR * 2.6);
+        g.addColorStop(0, 'rgba(32, 36, 40, ' + bloomA.toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(32, 36, 40, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, bloomR * 2.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-    // Act 2+: Origami paper boat gliding gently across the ink water
-    if (t > 2.4) {
-      var bt = Math.min(1, (t - 2.4) / 6.2);
-      var bx = 140 + bt * 680;
-      var by = 365 + Math.sin(t * 2.1) * 14;
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(Math.cos(t * 2.1) * 0.08);
-      ctx.fillStyle = '#fcf8ee';
-      ctx.strokeStyle = 'rgba(44, 40, 34, 0.65)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(26, 0);
-      ctx.lineTo(8, 13);
-      ctx.lineTo(-18, 10);
-      ctx.lineTo(-24, 0);
-      ctx.lineTo(-18, -10);
-      ctx.lineTo(8, -13);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      // Act 2+: Origami paper boat gliding across the viewport
+      if (t > 2.2) {
+        var bt = Math.min(1, (t - 2.2) / 6.0);
+        var bx = W * 0.12 + bt * W * 0.74;
+        var by = H * 0.68 + Math.sin(t * 2.2) * 16;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(Math.cos(t * 2.2) * 0.08);
+        ctx.fillStyle = '#fcf8ee';
+        ctx.strokeStyle = 'rgba(44, 40, 34, 0.68)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(30, 0);
+        ctx.lineTo(10, 14);
+        ctx.lineTo(-20, 11);
+        ctx.lineTo(-26, 0);
+        ctx.lineTo(-20, -11);
+        ctx.lineTo(10, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Act 3 warm harbor lantern glow on right
+      if (t > 5.8) {
+        var la = Math.min(1, (t - 5.8) / 1.8);
+        var lg = ctx.createRadialGradient(W * 0.82, H * 0.52, 6, W * 0.82, H * 0.52, 200);
+        lg.addColorStop(0, 'rgba(246, 178, 72, ' + (0.36 * la).toFixed(3) + ')');
+        lg.addColorStop(1, 'rgba(246, 178, 72, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(W * 0.82, H * 0.52, 200, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Drifting crimson blossom petals
-    for (var p = 0; p < 12; p++) {
-      var px = ((p * 97 + t * (28 + (p % 3) * 12)) % (W + 40)) - 20;
-      var py = ((p * 63 + t * (16 + (p % 4) * 6) + Math.sin(t * 1.8 + p) * 18) % (H + 20)) - 10;
+    var petalCount = isIdle ? 8 : 16;
+    for (var p = 0; p < petalCount; p++) {
+      var px = ((p * 113 + t * (26 + (p % 3) * 12)) % (W + 40)) - 20;
+      var py = ((p * 79 + t * (15 + (p % 4) * 6) + Math.sin(t * 1.6 + p) * 18) % (H + 20)) - 10;
       ctx.save();
       ctx.translate(px, py);
-      ctx.rotate(t * 1.4 + p);
-      ctx.fillStyle = p % 3 === 0 ? 'rgba(222, 118, 108, 0.55)' : 'rgba(194, 65, 52, 0.58)';
+      ctx.rotate(t * 1.3 + p);
+      ctx.fillStyle = p % 3 === 0 ? 'rgba(222, 118, 108, 0.52)' : 'rgba(194, 65, 52, 0.56)';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 5.2, 2.7, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 5.4, 2.8, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
 
-    // Act 3 warm harbor lantern glow on right
-    if (t > 6.0) {
-      var la = Math.min(1, (t - 6.0) / 1.8);
-      var lg = ctx.createRadialGradient(W * 0.82, H * 0.52, 4, W * 0.82, H * 0.52, 150);
-      lg.addColorStop(0, 'rgba(246, 178, 72, ' + (0.34 * la).toFixed(3) + ')');
-      lg.addColorStop(1, 'rgba(246, 178, 72, 0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath();
-      ctx.arc(W * 0.82, H * 0.52, 150, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    ctx.restore();
 
     if (introProgressFill) {
       introProgressFill.style.width = (prog * 100).toFixed(1) + '%';
     }
   }
 
-  function finishIntroSequence() {
-    if (!introRunning && introOverlay && introOverlay.classList.contains('is-dismissed')) return;
-    introRunning = false;
+  function unrollIntoGame() {
+    if (introPhase === 'unrolling' || introPhase === 'done') return;
+    introPhase = 'unrolling';
     if (introRafId) {
       window.cancelAnimationFrame(introRafId);
       introRafId = 0;
     }
-    if (introOverlay) {
-      introOverlay.classList.add('is-dismissed');
-      introOverlay.setAttribute('aria-hidden', 'true');
+    setIntroAct(0);
+    if (sound && typeof sound.playGateOpen === 'function') {
+      sound.playGateOpen();
     }
-    if (titleOverlay) {
-      titleOverlay.classList.remove('is-dismissed');
-      titleOverlay.setAttribute('aria-hidden', 'false');
+    if (introScreen) {
+      introScreen.classList.remove('is-waiting', 'is-playing');
+      introScreen.classList.add('is-unrolling');
     }
+    triggerSceneTransition();
+    if (introUnrollTimer) window.clearTimeout(introUnrollTimer);
+    introUnrollTimer = window.setTimeout(function () {
+      introPhase = 'done';
+      if (introScreen) {
+        introScreen.classList.remove('is-unrolling');
+        introScreen.classList.add('is-done');
+        introScreen.setAttribute('aria-hidden', 'true');
+      }
+      document.body.classList.remove('intro-active');
+    }, 1160);
   }
 
-  function startIntroSequence() {
-    if (!introOverlay) {
-      finishIntroSequence();
-      return;
-    }
-    introRunning = true;
+  function beginIntroPlayback() {
+    if (introPhase !== 'waiting') return;
+    introPhase = 'playing';
+    introLastAct = 0;
     introStartMs = performance.now();
-    introOverlay.classList.remove('is-dismissed');
-    introOverlay.setAttribute('aria-hidden', 'false');
-    if (titleOverlay) {
-      titleOverlay.classList.add('is-dismissed');
-      titleOverlay.setAttribute('aria-hidden', 'true');
+    if (sound && typeof sound.ensure === 'function') sound.ensure();
+    if (introScreen) {
+      introScreen.classList.remove('is-waiting', 'is-unrolling', 'is-done');
+      introScreen.classList.add('is-playing');
     }
     setIntroAct(1);
+  }
+
+  function openIntroScreen(autoPlay) {
+    if (!introScreen) {
+      introPhase = 'done';
+      document.body.classList.remove('intro-active');
+      return;
+    }
+    if (introUnrollTimer) {
+      window.clearTimeout(introUnrollTimer);
+      introUnrollTimer = 0;
+    }
+    if (introRafId) {
+      window.cancelAnimationFrame(introRafId);
+      introRafId = 0;
+    }
+    introPhase = 'waiting';
+    introLastAct = 0;
+    introStartMs = performance.now();
+    document.body.classList.add('intro-active');
+    introScreen.classList.remove('is-playing', 'is-unrolling', 'is-done');
+    introScreen.classList.add('is-waiting');
+    introScreen.setAttribute('aria-hidden', 'false');
+    setIntroAct(0);
+    if (introProgressFill) introProgressFill.style.width = '0%';
+
+    if (autoPlay) {
+      beginIntroPlayback();
+    }
 
     function stepIntro(nowMs) {
-      if (!introRunning) return;
+      if (introPhase === 'unrolling' || introPhase === 'done') return;
       var elapsed = Math.max(0, nowMs - introStartMs);
-      if (elapsed < 3200) setIntroAct(1);
-      else if (elapsed < 6600) setIntroAct(2);
-      else setIntroAct(3);
+      if (introPhase === 'waiting') {
+        renderIntroFrame(elapsed, true);
+      } else if (introPhase === 'playing') {
+        if (elapsed < 3000) setIntroAct(1);
+        else if (elapsed < 6400) setIntroAct(2);
+        else setIntroAct(3);
 
-      renderIntroFrame(elapsed);
+        renderIntroFrame(elapsed, false);
 
-      if (elapsed >= INTRO_DURATION_MS) {
-        finishIntroSequence();
-        return;
+        if (elapsed >= INTRO_DURATION_MS) {
+          unrollIntoGame();
+          return;
+        }
       }
       introRafId = window.requestAnimationFrame(stepIntro);
     }
@@ -1268,41 +1360,27 @@
     introRafId = window.requestAnimationFrame(stepIntro);
   }
 
+  if (btnIntroPlay) {
+    btnIntroPlay.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      beginIntroPlayback();
+    });
+  }
+  if (introGate) {
+    introGate.addEventListener('click', function () {
+      beginIntroPlayback();
+    });
+  }
   if (btnIntroSkip) {
-    btnIntroSkip.addEventListener('click', function () {
+    btnIntroSkip.addEventListener('click', function (ev) {
+      ev.stopPropagation();
       if (sound && typeof sound.ensure === 'function') sound.ensure();
-      finishIntroSequence();
+      unrollIntoGame();
     });
   }
   if (btnReplayIntro) {
     btnReplayIntro.addEventListener('click', function () {
-      startIntroSequence();
-    });
-  }
-
-  function dismissTitleOverlay() {
-    if (!titleOverlay || titleOverlay.classList.contains('is-dismissed')) return;
-    titleOverlay.classList.add('is-dismissed');
-    titleOverlay.setAttribute('aria-hidden', 'true');
-    if (sound && typeof sound.ensure === 'function') sound.ensure();
-    triggerSceneTransition();
-  }
-
-  if (btnTitleStart) {
-    btnTitleStart.addEventListener('click', function () {
-      dismissTitleOverlay();
-    });
-  }
-  if (btnTitleDaily) {
-    btnTitleDaily.addEventListener('click', function () {
-      dismissTitleOverlay();
-      startDailyLevel(false);
-    });
-  }
-  if (btnTitleEndless) {
-    btnTitleEndless.addEventListener('click', function () {
-      dismissTitleOverlay();
-      startEndlessMode(false);
+      openIntroScreen(false);
     });
   }
 
@@ -1311,20 +1389,24 @@
     if (ev.target && (ev.target.tagName === 'INPUT' || ev.target.tagName === 'TEXTAREA')) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     var key = ev.key;
-    if (introRunning) {
-      if (key === 'Enter' || key === ' ' || key === 'Escape') {
-        ev.preventDefault();
-        finishIntroSequence();
-      }
-      return;
-    }
-    if (titleOverlay && !titleOverlay.classList.contains('is-dismissed')) {
+    if (introPhase === 'waiting') {
       if (key === 'Enter' || key === ' ') {
         ev.preventDefault();
-        dismissTitleOverlay();
+        beginIntroPlayback();
+      } else if (key === 'Escape') {
+        ev.preventDefault();
+        unrollIntoGame();
       }
       return;
     }
+    if (introPhase === 'playing') {
+      if (key === 'Enter' || key === ' ' || key === 'Escape') {
+        ev.preventDefault();
+        unrollIntoGame();
+      }
+      return;
+    }
+    if (introPhase === 'unrolling') return;
     if (key === 'r' || key === 'R') {
       ev.preventDefault();
       if (currentMode === 'endless') startEndlessMode(true);
@@ -1468,7 +1550,7 @@
   buildEditorToolbar();
   updateSealCountUI();
   loadLevel(0, false);
-  startIntroSequence();
+  openIntroScreen(false);
 
   window.requestAnimationFrame(tick);
 })();
