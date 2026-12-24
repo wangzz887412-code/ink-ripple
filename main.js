@@ -51,6 +51,8 @@
   // DOM references
   var canvas = document.getElementById('game-canvas');
   var levelBar = document.getElementById('level-bar');
+  var levelBrushRail = document.getElementById('level-brush-rail');
+  var levelBrushThumb = document.getElementById('level-brush-thumb');
   var btnDirectory = document.getElementById('btn-directory');
   var dirProgressPill = document.getElementById('dir-progress-pill');
   var directoryModal = document.getElementById('directory-modal');
@@ -1914,12 +1916,86 @@
     window.requestAnimationFrame(tick);
   }
 
+  // Interactive Calligraphy Ink-Brush Horizontal Scrollbar + Wheel Scroll for Level Bar
+  function syncLevelBrush() {
+    if (!levelBar || !levelBrushRail || !levelBrushThumb) return;
+    var maxScroll = levelBar.scrollWidth - levelBar.clientWidth;
+    if (maxScroll <= 4) {
+      levelBrushRail.classList.add('is-hidden');
+      return;
+    }
+    levelBrushRail.classList.remove('is-hidden');
+    var railW = levelBrushRail.clientWidth || 1;
+    var thumbW = levelBrushThumb.offsetWidth || 116;
+    var travel = Math.max(0, railW - thumbW);
+    var ratio = Math.max(0, Math.min(1, levelBar.scrollLeft / maxScroll));
+    levelBrushThumb.style.transform = 'translateX(' + (ratio * travel).toFixed(1) + 'px)';
+  }
+
+  if (levelBar) {
+    levelBar.addEventListener('scroll', syncLevelBrush, { passive: true });
+    levelBar.addEventListener('wheel', function (ev) {
+      var maxScroll = levelBar.scrollWidth - levelBar.clientWidth;
+      if (maxScroll <= 4) return;
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX)) {
+        ev.preventDefault();
+        levelBar.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
+  }
+
+  if (levelBrushRail && levelBrushThumb && levelBar) {
+    var brushDragging = false;
+    var brushStartX = 0;
+    var brushStartScroll = 0;
+
+    function scrollToRailClientX(clientX) {
+      var rect = levelBrushRail.getBoundingClientRect();
+      var thumbW = levelBrushThumb.offsetWidth || 116;
+      var travel = Math.max(1, rect.width - thumbW);
+      var pos = Math.max(0, Math.min(travel, clientX - rect.left - thumbW * 0.5));
+      var maxScroll = Math.max(0, levelBar.scrollWidth - levelBar.clientWidth);
+      levelBar.scrollLeft = (pos / travel) * maxScroll;
+      syncLevelBrush();
+    }
+
+    levelBrushThumb.addEventListener('pointerdown', function (ev) {
+      ev.stopPropagation();
+      brushDragging = true;
+      brushStartX = ev.clientX;
+      brushStartScroll = levelBar.scrollLeft;
+      try { levelBrushThumb.setPointerCapture(ev.pointerId); } catch (_) {}
+    });
+
+    levelBrushThumb.addEventListener('pointermove', function (ev) {
+      if (!brushDragging) return;
+      var rect = levelBrushRail.getBoundingClientRect();
+      var thumbW = levelBrushThumb.offsetWidth || 116;
+      var travel = Math.max(1, rect.width - thumbW);
+      var maxScroll = Math.max(0, levelBar.scrollWidth - levelBar.clientWidth);
+      var dx = ev.clientX - brushStartX;
+      levelBar.scrollLeft = Math.max(0, Math.min(maxScroll, brushStartScroll + (dx / travel) * maxScroll));
+      syncLevelBrush();
+    });
+
+    function endBrushDrag() { brushDragging = false; }
+    levelBrushThumb.addEventListener('pointerup', endBrushDrag);
+    levelBrushThumb.addEventListener('pointercancel', endBrushDrag);
+
+    levelBrushRail.addEventListener('pointerdown', function (ev) {
+      scrollToRailClientX(ev.clientX);
+    });
+
+    window.addEventListener('resize', syncLevelBrush, { passive: true });
+  }
+
   // Initialize
   buildSwitchers();
   buildEditorToolbar();
   updateSealCountUI();
   loadLevel(0, false);
   openIntroScreen(false);
+  window.setTimeout(syncLevelBrush, 60);
 
   window.requestAnimationFrame(tick);
 })();

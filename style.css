@@ -764,36 +764,49 @@ body[data-theme="moon"] .scroll-frame {
   filter: saturate(0.65);
 }
 
-/* Harmonized Ink-Wash Custom Scrollbars */
+/* Calligraphy Ink-Brush Custom Scrollbars (毛笔滚动条) */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(112, 98, 78, 0.28) transparent;
+  scrollbar-color: #8c6a44 transparent;
 }
 
 body[data-theme="moon"] * {
-  scrollbar-color: rgba(150, 184, 222, 0.28) transparent;
+  scrollbar-color: #6b88a8 transparent;
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 5px;
+  width: 14px;
+  height: 14px;
 }
 
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(112, 98, 78, 0.26);
-  border-radius: 999px;
+::-webkit-scrollbar-thumb:vertical {
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 72'%3E%3Ccircle cx='7' cy='4' r='2.2' fill='%23b53a2d'/%3E%3Crect x='4.6' y='5' width='4.8' height='42' rx='2.4' fill='%239c7a52' stroke='%235c4228' stroke-width='0.8'/%3E%3Cline x1='4.6' y1='20' x2='9.4' y2='20' stroke='%235c4228' stroke-width='0.9'/%3E%3Cline x1='4.6' y1='35' x2='9.4' y2='35' stroke='%235c4228' stroke-width='0.9'/%3E%3Crect x='3.8' y='46' width='6.4' height='7' rx='1.4' fill='%233c5e58'/%3E%3Cpath d='M4 53 Q3.2 62 7 70 Q10.8 62 10 53 Z' fill='%23232629'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 14px 100%;
+  min-height: 54px;
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(112, 98, 78, 0.45);
+::-webkit-scrollbar-thumb:horizontal {
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 14'%3E%3Ccircle cx='4' cy='7' r='2.2' fill='%23b53a2d'/%3E%3Crect x='5' y='4.6' width='42' height='4.8' rx='2.4' fill='%239c7a52' stroke='%235c4228' stroke-width='0.8'/%3E%3Crect x='46' y='3.8' width='7' height='6.4' rx='1.4' fill='%233c5e58'/%3E%3Cpath d='M53 4 Q62 3.2 70 7 Q62 10.8 53 10 Z' fill='%23232629'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 14px;
+  min-width: 54px;
 }
 
-body[data-theme="moon"] ::-webkit-scrollbar-thumb {
-  background: rgba(150, 184, 222, 0.26);
+.level-bar-col {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .level-bar {
@@ -802,6 +815,51 @@ body[data-theme="moon"] ::-webkit-scrollbar-thumb {
 
 .level-bar::-webkit-scrollbar {
   display: none;
+}
+
+.brush-rail {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+.brush-rail.is-hidden {
+  display: none;
+}
+
+.brush-rail-line {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(92, 74, 54, 0.24) 12%, rgba(92, 74, 54, 0.24) 88%, transparent);
+}
+
+body[data-theme="moon"] .brush-rail-line {
+  background: linear-gradient(90deg, transparent, rgba(168, 200, 232, 0.26) 12%, rgba(168, 200, 232, 0.26) 88%, transparent);
+}
+
+.brush-thumb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  cursor: grab;
+  will-change: transform;
+}
+
+.brush-thumb:active {
+  cursor: grabbing;
+}
+
+.brush-svg {
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(34, 24, 14, 0.18));
 }
 
 /* Expressive Calligraphy Art Script for 茂池 brand seal */
